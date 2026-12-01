@@ -1,0 +1,17 @@
+components:
+  service:
+    type: object
+    fields:
+      - {name: title, label: Название услуги, type: string, required: true}
+      - {name: detail, label: Описание, type: text, required: true}
+      - {name: price, label: Цена или диапазон в рублях, type: string, required: true}
+content:
+  - name: catalog
+    label: Услуги и цены
+    type: file
+    path: content/catalog.json
+    fields:
+      - {name: document, label: Фото на документы, component: service}
+      - {name: prints, label: Фотопечать, component: service}
+      - {name: copies, label: Копицентр, component: service, list: true}
+      - {name: gifts, label: Сувениры, component: service, list: true}

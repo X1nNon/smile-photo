@@ -1,0 +1,91 @@
+const order = document.querySelector('#order');
+const product = document.querySelector('#item');
+const quantity = document.querySelector('#quantity');
+const size = () => order.elements.namedItem('size').value;
+
+function updatePrintPreview() {
+  const dimensions = size();
+  const frame = document.querySelector('#print-frame');
+  const [short, long] = dimensions.split(' × ').map(Number);
+  const tall = document.querySelector('#orientation').value === 'tall';
+  frame.style.aspectRatio = tall ? short + '/' + long : long + '/' + short;
+  frame.style.width = (tall ? 0.7 : 1) * ({10:55, 15:65, 20:77}[short]) + '%';
+  document.querySelector('#sample-size').textContent = dimensions + ' см';
+  document.querySelector('#sample-paper').textContent = document.querySelector('#paper').value + ' бумага';
+}
+
+function updateService() {
+  const option = product.selectedOptions[0];
+  document.querySelector('#item-detail').textContent = option.dataset.detail;
+  document.querySelector('#item-price').textContent = option.dataset.price;
+}
+
+if (product) {
+  const index = new URLSearchParams(location.search).get('service');
+  if (index !== null && Array.from(product.options).some(option => option.value === index)) product.value = index;
+  updateService();
+  product.addEventListener('change', updateService);
+}
+
+if (order.dataset.kind === 'prints') {
+  order.addEventListener('change', updatePrintPreview);
+  updatePrintPreview();
+  const picker = document.querySelector('#local-photo');
+  const photo = document.querySelector('#sample-photo');
+  const reset = document.querySelector('#reset-photo');
+  const status = document.querySelector('#file-status');
+  const original = photo.getAttribute('src');
+  let activeUrl;
+  let change = 0;
+  function clearPhoto() {
+    change++;
+    photo.src = original;
+    if (activeUrl) URL.revokeObjectURL(activeUrl);
+    activeUrl = null;
+    picker.value = '';
+    reset.hidden = true;
+    status.textContent = '';
+  }
+  reset.addEventListener('click', clearPhoto);
+  picker.addEventListener('change', async () => {
+    const file = picker.files[0];
+    if (!file) return;
+    const generation = ++change;
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type)) {
+      status.textContent = 'Выберите изображение JPEG, PNG или WebP.';
+      picker.value = '';
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const candidate = new Image();
+    candidate.src = url;
+    try {
+      await candidate.decode();
+      if (generation !== change) { URL.revokeObjectURL(url); return; }
+      const previous = activeUrl;
+      activeUrl = url;
+      photo.src = url;
+      if (previous) URL.revokeObjectURL(previous);
+      reset.hidden = false;
+      status.textContent = 'На образце ваша фотография.';
+    } catch {
+      URL.revokeObjectURL(url);
+      if (generation === change) {
+        picker.value = '';
+        status.textContent = 'Не получилось открыть снимок. Выберите другой файл.';
+      }
+    }
+  });
+}
+order.addEventListener('submit', event => {
+  event.preventDefault();
+  let subject, details;
+  if (order.dataset.kind === 'prints') {
+    subject = 'Фотопечать';
+    details = 'Размер ' + size() + ' см, ' + document.querySelector('#paper').value.toLowerCase() + ' бумага. Ориентация: ' + document.querySelector('#orientation').selectedOptions[0].text.toLowerCase() + '.';
+  } else {
+    subject = product.selectedOptions[0].text;
+    details = 'Количество: ' + quantity.value + '.';
+  }
+  askSalon(subject, 'Здравствуйте! Меня интересует услуга "' + subject + '". ' + details + ' Подскажите, пожалуйста, стоимость и срок готовности на проспекте Славы.');
+});

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page detail-page">
+{% include "crumb.html" %}
+      <div class="intro">
+        <h1>Фото на <em>документы</em></h1>
+        <p>Выберите документ и укажите,<br class="desktop-only"> как хотите получить снимки.</p>
+      </div>
+      <div class="workbench" data-format="both">
+        <figure class="proof">
+          <div class="stage" aria-hidden="true">
+            <div class="stage-tag"><i></i> Образец снимка</div>
+            <div class="print-sheet">
+              <div class="print-grid"><img src="assets/portrait.webp" alt="" width="680" height="850" fetchpriority="high"><img src="assets/portrait.webp" alt="" width="680" height="850"><img src="assets/portrait.webp" alt="" width="680" height="850"><img src="assets/portrait.webp" alt="" width="680" height="850"></div>
+              <div class="print-edge">SMILE <span>ФОТОСАЛОН</span></div>
+            </div>
+            <div class="sleeve"><span class="sleeve-brand">Smile</span><span class="sleeve-label">ФОТОСАЛОН<br>ПР. СЛАВЫ, 30 К1</span><img src="assets/mark.svg" alt="" class="seal" width="70" height="70"></div>
+            <div class="digital"><div class="file-top"><i></i><i></i><i></i></div><img src="assets/portrait.webp" alt="" width="680" height="850"><span><svg class="icon"><use href="#file"/></svg> Цифровой файл</span></div>
+            <div class="file-chip"><svg class="icon"><use href="#file"/></svg> + файл</div>
+          </div>
+          <figcaption aria-live="polite" aria-atomic="true">
+            <div class="caption-main"><span class="micro">Ваш комплект</span><strong id="result-document">Паспорт РФ</strong></div>
+            <span class="format-tag" id="result-format">Отпечатки + файл</span>
+          </figcaption>
+        </figure>
+        <section class="settings" aria-label="Выбор документа и формата">
+          <label for="doc" class="field-label">Для какого документа?</label>
+          <div class="select-wrap"><svg class="icon" aria-hidden="true"><use href="#document"/></svg>
+            <select id="doc">
+              <option value="Паспорт РФ" data-request="на паспорт РФ">Паспорт РФ</option>
+              <option value="Загранпаспорт" data-request="на загранпаспорт">Загранпаспорт</option>
+              <option value="Виза" data-request="на визу">Виза</option>
+              <option value="Студенческий билет" data-request="на студенческий билет">Студенческий билет</option>
+              <option value="Медкнижка" data-request="на медкнижку">Медкнижка</option>
+              <option value="Военный билет" data-request="на военный билет">Военный билет</option>
+            </select>
+            <svg class="icon chevron" aria-hidden="true"><use href="#down"/></svg>
+          </div>
+          <fieldset><legend class="field-label">Как получить снимки?</legend>
+            <div class="formats">
+              <label class="choice"><input type="radio" name="format" value="print"><span class="choice-inner"><svg class="icon" aria-hidden="true"><use href="#prints"/></svg><span>Отпечатки</span><i></i></span></label>
+              <label class="choice"><input type="radio" name="format" value="file"><span class="choice-inner"><svg class="icon" aria-hidden="true"><use href="#file"/></svg><span>Файл</span><i></i></span></label>
+              <label class="choice"><input type="radio" name="format" value="both" checked><span class="choice-inner"><svg class="icon" aria-hidden="true"><use href="#both"/></svg><span>Оба варианта</span><i></i></span></label>
+            </div>
+          </fieldset>
+          <div class="quote-row"><span>Фото на документы</span><strong>{{catalog.document.price}}</strong></div>
+          <p class="price-note">Это диапазон по прайсу Smile. Цену выбранного комплекта и время выдачи подскажет фотограф.</p>
+          <a class="action" id="ask" href="https://vk.me/club242142069"><svg class="icon" aria-hidden="true"><use href="#chat"/></svg>Уточнить цену и срок</a>
+          <a class="action print-link" href="https://x1nnon.github.io/smile-photo/documents.html">Попробовать выбор на сайте</a>
+          <noscript><p>Для выбора комплекта включите JavaScript. Можно сразу задать вопрос салону во ВКонтакте.</p></noscript>
+        </section>
+      </div>
+</div>
+{% endblock %}
