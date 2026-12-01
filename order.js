@@ -8,8 +8,10 @@ function updatePrintPreview() {
   const frame = document.querySelector('#print-frame');
   const [short, long] = dimensions.split(' × ').map(Number);
   const tall = document.querySelector('#orientation').value === 'tall';
-  frame.style.aspectRatio = tall ? short + '/' + long : long + '/' + short;
-  frame.style.width = (tall ? 0.7 : 1) * ({10:55, 15:65, 20:77}[short]) + '%';
+  const ratio = tall ? short / long : long / short;
+  frame.style.aspectRatio = String(ratio);
+  const scale = (tall ? 0.7 : 1) * ({10:55, 15:65, 20:77}[short]);
+  frame.style.width = 'min(' + scale + '%, ' + 88 * ratio + 'cqh)';
   document.querySelector('#sample-size').textContent = dimensions + ' см';
   document.querySelector('#sample-paper').textContent = document.querySelector('#paper').value + ' бумага';
 }
