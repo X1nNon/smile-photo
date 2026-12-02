@@ -1,6 +1,7 @@
 const order = document.querySelector('#order');
 const product = document.querySelector('#item');
 const quantity = document.querySelector('#quantity');
+let printFile = null;
 const size = () => order.elements.namedItem('size').value;
 
 function updatePrintPreview() {
@@ -37,10 +38,13 @@ if (order.dataset.kind === 'prints') {
   const reset = document.querySelector('#reset-photo');
   const status = document.querySelector('#file-status');
   const original = photo.getAttribute('src');
+  const orderButton = order.querySelector('button[type="submit"]');
   let activeUrl;
   let change = 0;
   function clearPhoto() {
     change++;
+    printFile = null;
+    orderButton.disabled = false;
     photo.src = original;
     if (activeUrl) URL.revokeObjectURL(activeUrl);
     activeUrl = null;
@@ -54,10 +58,12 @@ if (order.dataset.kind === 'prints') {
     if (!file) return;
     const generation = ++change;
     if (!['image/jpeg','image/png','image/webp'].includes(file.type)) {
+      orderButton.disabled = false;
       status.textContent = 'Выберите изображение JPEG, PNG или WebP.';
       picker.value = '';
       return;
     }
+    orderButton.disabled = true;
     const url = URL.createObjectURL(file);
     const candidate = new Image();
     candidate.src = url;
@@ -67,6 +73,7 @@ if (order.dataset.kind === 'prints') {
       const previous = activeUrl;
       activeUrl = url;
       photo.src = url;
+      printFile = file;
       if (previous) URL.revokeObjectURL(previous);
       reset.hidden = false;
       status.textContent = 'На образце ваша фотография.';
@@ -76,18 +83,19 @@ if (order.dataset.kind === 'prints') {
         picker.value = '';
         status.textContent = 'Не получилось открыть снимок. Выберите другой файл.';
       }
+    } finally {
+      if (generation === change) orderButton.disabled = false;
     }
   });
 }
 order.addEventListener('submit', event => {
   event.preventDefault();
-  let subject, details;
   if (order.dataset.kind === 'prints') {
-    subject = 'Фотопечать';
-    details = 'Размер ' + size() + ' см, ' + document.querySelector('#paper').value.toLowerCase() + ' бумага. Ориентация: ' + document.querySelector('#orientation').selectedOptions[0].text.toLowerCase() + '.';
+    openCheckout({kind:'prints',service:'Фотопечать',previewFile:printFile,rows:[
+      ['Размер', size() + ' см'], ['Бумага', document.querySelector('#paper').value],
+      ['Ориентация', document.querySelector('#orientation').selectedOptions[0].text], ['Количество', quantity.value + ' шт.']
+    ]});
   } else {
-    subject = product.selectedOptions[0].text;
-    details = 'Количество: ' + quantity.value + '.';
+    openCheckout({kind:order.dataset.kind,service:product.selectedOptions[0].text,rows:[['Количество',quantity.value]]});
   }
-  askSalon(subject, 'Здравствуйте! Меня интересует услуга "' + subject + '". ' + details + ' Подскажите, пожалуйста, стоимость и срок готовности на проспекте Славы.');
 });

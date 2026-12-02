@@ -1,0 +1,203 @@
+<?php
+/**
+ * Plugin Name: Заказы фотосалона Smile
+ * Description: Принимает состав заказа и макет с сайта. Файлы доступны только из админки.
+ * Version: 1.0.0
+ * Requires PHP: 8.0
+ */
+defined('ABSPATH') || exit;
+
+function smile_order_table() {
+    global $wpdb;
+    return $wpdb->prefix . 'smile_orders';
+}
+
+register_activation_hook(__FILE__, function () {
+    global $wpdb;
+    require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+    $table = smile_order_table();
+    $charset = $wpdb->get_charset_collate();
+    dbDelta("CREATE TABLE $table (
+      id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+      ticket char(36) NOT NULL,
+      digest char(64) NOT NULL,
+      created datetime NOT NULL,
+      sender char(64) NOT NULL,
+      service varchar(160) NOT NULL,
+      details text NOT NULL,
+      contact varchar(150) NOT NULL,
+      note text NOT NULL,
+      file_name varchar(200) NOT NULL,
+      file_type varchar(80) NOT NULL,
+      file_data longtext NOT NULL,
+      PRIMARY KEY  (id),
+      UNIQUE KEY ticket (ticket),
+      KEY recent (sender,created)
+    ) $charset;");
+});
+
+function smile_order_error($message, $status = 400) {
+    return new WP_Error('smile_order_error', $message, ['status' => $status]);
+}
+
+function smile_order_length($text) {
+    return preg_match_all('/./us', $text);
+}
+
+function smile_order_file($upload, $kind) {
+    if (!$upload || ($upload['error'] ?? null) === UPLOAD_ERR_NO_FILE) {
+        return in_array($kind, ['prints', 'gifts'], true) ? smile_order_error('Добавьте файл для печати.') : ['', '', ''];
+    }
+    if (($upload['error'] ?? -1) !== UPLOAD_ERR_OK || !is_string($upload['tmp_name'] ?? null) || !is_uploaded_file($upload['tmp_name'])) {
+        return smile_order_error('Не удалось загрузить файл. Проверьте размер и попробуйте ещё раз.');
+    }
+    $tmp = $upload['tmp_name'];
+    $size = filesize($tmp);
+    if (!$size || $size > 8 * MB_IN_BYTES) return smile_order_error('Выберите непустой файл до 8 МБ.');
+    $name = sanitize_file_name(wp_basename($upload['name']));
+    if ($name === '' || strlen($name) > 195) return smile_order_error('Сократите название файла.');
+    $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+    $types = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'];
+    if ($kind === 'gifts') unset($types['webp']);
+    if (in_array($kind, ['gifts', 'copies'], true)) $types['pdf'] = 'application/pdf';
+    if (!isset($types[$extension])) return smile_order_error('Этот формат файла не поддерживается.');
+    $type = $types[$extension];
+    if ($type === 'application/pdf') {
+        $valid = file_get_contents($tmp, false, null, 0, 5) === '%PDF-';
+    } else {
+        $valid = wp_get_image_mime($tmp) === $type;
+    }
+    if (!$valid) return smile_order_error('Содержимое файла не соответствует его формату.');
+    $bytes = file_get_contents($tmp);
+    if ($bytes === false || strlen($bytes) !== $size) return smile_order_error('Не удалось прочитать файл.', 500);
+    return [$name, $type, $bytes];
+}
+
+function smile_order_receipt($ticket, $digest) {
+    global $wpdb;
+    $table = smile_order_table();
+    $row = $wpdb->get_row($wpdb->prepare("SELECT id, digest FROM $table WHERE ticket = %s", $ticket));
+    if (!$row) return null;
+    if (!hash_equals($row->digest, $digest)) return smile_order_error('Состав заказа изменился. Откройте форму заново.', 409);
+    return new WP_REST_Response(['reference' => 'SM-' . $row->id], 200);
+}
+
+function smile_order_submit(WP_REST_Request $request) {
+    global $wpdb;
+    $table = smile_order_table();
+    $args = $request->get_body_params();
+    $limits = ['ticket' => 36, 'kind' => 12, 'service' => 160, 'details' => 3000, 'contact' => 150, 'note' => 1000];
+    foreach ($limits as $field => $limit) {
+        $value = $args[$field] ?? '';
+        if (!is_string($value) || strlen($value) > $limit * 4 || smile_order_length($value) > $limit) return smile_order_error('Проверьте поля формы.');
+    }
+    $ticket = $args['ticket'] ?? '';
+    $kind = $args['kind'] ?? '';
+    $service = sanitize_text_field($args['service'] ?? '');
+    $contact = sanitize_text_field($args['contact'] ?? '');
+    $note = sanitize_textarea_field($args['note'] ?? '');
+    if (!wp_is_uuid($ticket, 4) || !in_array($kind, ['documents','prints','copies','gifts'], true) || !$service)
+        return smile_order_error('Выберите услугу заново.');
+    $phone = preg_replace('/[\s()\-]/', '', $contact);
+    if (!preg_match('/^\+?[0-9]{7,15}$/D', $phone) && !preg_match('/^[^\s@]+@[^\s@]+\.[^\s@]+$/uD', $contact))
+        return smile_order_error('Укажите телефон или почту для связи.');
+    $rows = json_decode($args['details'] ?? '', true);
+    if (!is_array($rows) || count($rows) < 1 || count($rows) > 8) return smile_order_error('Не указан состав заказа.');
+    $details = [];
+    foreach ($rows as $row) {
+        if (!is_array($row) || count($row) !== 2 || !is_string($row[0] ?? null) || !is_string($row[1] ?? null) ||
+            smile_order_length($row[0]) > 64 || smile_order_length($row[1]) > 160) return smile_order_error('Проверьте состав заказа.');
+        $details[] = [sanitize_text_field($row[0]), sanitize_text_field($row[1])];
+    }
+    $upload = smile_order_file($request->get_file_params()['artwork'] ?? null, $kind);
+    if (is_wp_error($upload)) return $upload;
+    [$name, $type, $bytes] = $upload;
+    $digest = hash('sha256', wp_json_encode([$kind, $service, $details, $contact, $note, $name, hash('sha256', $bytes)]));
+    $existing = smile_order_receipt($ticket, $digest);
+    if ($existing !== null) return $existing;
+    $sender = hash_hmac('sha256', $_SERVER['REMOTE_ADDR'] ?? '', wp_salt('nonce'));
+    $count = $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $table WHERE sender = %s AND created >= %s", $sender, gmdate('Y-m-d H:i:s', time() - 600)));
+    if ((int) $count >= 8) return smile_order_error('Много заказов подряд. Попробуйте через несколько минут.', 429);
+
+    // Store the order and its attachment in one private row, never in the public media library.
+    $old_setting = $wpdb->suppress_errors(true);
+    $inserted = $wpdb->insert($table, [
+        'ticket' => $ticket, 'digest' => $digest, 'created' => current_time('mysql', true),
+        'sender' => $sender, 'service' => $service, 'details' => wp_json_encode($details, JSON_UNESCAPED_UNICODE),
+        'contact' => $contact, 'note' => $note, 'file_name' => $name, 'file_type' => $type,
+        'file_data' => base64_encode($bytes)
+    ]);
+    $wpdb->suppress_errors($old_setting);
+    if (!$inserted) return smile_order_receipt($ticket, $digest) ?? smile_order_error('Заказ не сохранён. Повторите отправку или свяжитесь с салоном.', 503);
+    return new WP_REST_Response(['reference' => 'SM-' . $wpdb->insert_id], 201);
+}
+
+add_action('rest_api_init', function () {
+    register_rest_route('smile/v1', '/orders', [
+        'methods' => 'POST',
+        'callback' => 'smile_order_submit',
+        'permission_callback' => function ($request) {
+            $origin = rtrim($request->get_header('origin') ?? '', '/');
+            $site = wp_parse_url(home_url('/'));
+            $expected = $site['scheme'] . '://' . $site['host'] . (isset($site['port']) ? ':' . $site['port'] : '');
+            return $request->get_header('x_smile_order') === '1' && (!$origin || $origin === $expected);
+        }
+    ]);
+});
+
+add_action('admin_menu', function () {
+    add_menu_page('Заказы Smile', 'Заказы Smile', 'manage_options', 'smile-orders', 'smile_orders_admin', 'dashicons-camera');
+});
+
+function smile_orders_admin() {
+    global $wpdb;
+    if (!current_user_can('manage_options')) wp_die('Нет доступа.', '', 403);
+    $table = smile_order_table();
+    $page = max(1, absint($_GET['pnum'] ?? 1));
+    $orders = $wpdb->get_results($wpdb->prepare("SELECT id, created, service, details, contact, note, file_name FROM $table ORDER BY id DESC LIMIT 21 OFFSET %d", ($page - 1) * 20));
+    echo '<div class="wrap"><h1>Заказы Smile</h1>';
+    if (!$orders) echo '<p>Заказов пока нет.</p>';
+    foreach (array_slice($orders, 0, 20) as $row) {
+        echo '<article class="card"><h2>' . esc_html('SM-' . $row->id . ' · ' . $row->service) . '</h2>';
+        echo '<p>' . esc_html(get_date_from_gmt($row->created, 'd.m.Y H:i') . ' · ' . $row->contact) . '</p><ul>';
+        foreach (json_decode($row->details, true) as [$label, $value]) echo '<li>' . esc_html($label . ': ' . $value) . '</li>';
+        echo '</ul><p>' . nl2br(esc_html($row->note)) . '</p>';
+        if ($row->file_name !== '') {
+            $url = add_query_arg(['action' => 'smile_download', 'id' => $row->id], admin_url('admin-post.php'));
+            echo '<p><a href="' . esc_url(wp_nonce_url($url, 'smile_file_' . $row->id)) . '">' . esc_html('Скачать ' . $row->file_name) . '</a></p>';
+        }
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="smile_delete"><input type="hidden" name="id" value="' . (int) $row->id . '">';
+        wp_nonce_field('smile_delete_' . $row->id);
+        echo '<details><summary>Удалить заказ</summary><p>Заказ и файл будут удалены.</p><button type="submit" class="button">Подтвердить удаление</button></details></form></article>';
+    }
+    $url = admin_url('admin.php?page=smile-orders');
+    if ($page > 1) echo '<a href="' . esc_url(add_query_arg('pnum', $page - 1, $url)) . '">Новые заказы</a> ';
+    if (count($orders) > 20) echo '<a href="' . esc_url(add_query_arg('pnum', $page + 1, $url)) . '">Предыдущие заказы</a>';
+    echo '</div>';
+}
+
+add_action('admin_post_smile_download', function () {
+    global $wpdb;
+    if (!current_user_can('manage_options')) wp_die('Нет доступа.', '', 403);
+    $id = absint($_GET['id'] ?? 0);
+    check_admin_referer('smile_file_' . $id);
+    $table = smile_order_table();
+    $file = $wpdb->get_row($wpdb->prepare("SELECT file_name, file_data FROM $table WHERE id = %d", $id));
+    if (!$file || !$file->file_name) wp_die('Файл не найден.', '', 404);
+    nocache_headers();
+    header('X-Content-Type-Options: nosniff');
+    header('Content-Type: application/octet-stream');
+    header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode($file->file_name));
+    echo base64_decode($file->file_data);
+    exit;
+});
+
+add_action('admin_post_smile_delete', function () {
+    global $wpdb;
+    if (!current_user_can('manage_options') || $_SERVER['REQUEST_METHOD'] !== 'POST') wp_die('Нет доступа.', '', 403);
+    $id = absint($_POST['id'] ?? 0);
+    check_admin_referer('smile_delete_' . $id);
+    $wpdb->delete(smile_order_table(), ['id' => $id], ['%d']);
+    wp_safe_redirect(admin_url('admin.php?page=smile-orders'));
+    exit;
+});
