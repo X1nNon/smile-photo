@@ -2,10 +2,12 @@
 /**
  * Plugin Name: Заказы фотосалона Smile
  * Description: Принимает состав заказа и макет с сайта. Файлы доступны только из админки.
- * Version: 1.0.0
+ * Version: 2.0.0
  * Requires PHP: 8.0
  */
 defined('ABSPATH') || exit;
+require_once __DIR__ . '/catalog.php';
+require_once __DIR__ . '/cart-orders.php';
 
 function smile_order_table() {
     global $wpdb;
@@ -133,16 +135,14 @@ function smile_order_submit(WP_REST_Request $request) {
 }
 
 add_action('rest_api_init', function () {
-    register_rest_route('smile/v1', '/orders', [
-        'methods' => 'POST',
-        'callback' => 'smile_order_submit',
-        'permission_callback' => function ($request) {
-            $origin = rtrim($request->get_header('origin') ?? '', '/');
-            $site = wp_parse_url(home_url('/'));
-            $expected = $site['scheme'] . '://' . $site['host'] . (isset($site['port']) ? ':' . $site['port'] : '');
-            return $request->get_header('x_smile_order') === '1' && (!$origin || $origin === $expected);
-        }
-    ]);
+    $permission = function ($request) {
+        $origin = rtrim($request->get_header('origin') ?? '', '/');
+        $site = wp_parse_url(home_url('/'));
+        $expected = $site['scheme'] . '://' . $site['host'] . (isset($site['port']) ? ':' . $site['port'] : '');
+        return $request->get_header('x_smile_order') === '1' && (!$origin || $origin === $expected);
+    };
+    register_rest_route('smile/v1', '/orders', ['methods'=>'POST','callback'=>'smile_order_submit','permission_callback'=>$permission]);
+    register_rest_route('smile/v2', '/orders', ['methods'=>'POST','callback'=>'smile_cart_submit','permission_callback'=>$permission]);
 });
 
 add_action('admin_menu', function () {
@@ -155,20 +155,27 @@ function smile_orders_admin() {
     $table = smile_order_table();
     $page = max(1, absint($_GET['pnum'] ?? 1));
     $orders = $wpdb->get_results($wpdb->prepare("SELECT id, created, service, details, contact, note, file_name FROM $table ORDER BY id DESC LIMIT 21 OFFSET %d", ($page - 1) * 20));
-    echo '<div class="wrap"><h1>Заказы Smile</h1>';
+    echo '<div class="wrap"><h1>Заказы Smile</h1><p><a href="' . esc_url(home_url('/')) . '">Открыть сайт салона</a> · <a href="' . esc_url(admin_url('admin.php?page=smile-catalog')) . '">Услуги и цены</a></p>';
     if (!$orders) echo '<p>Заказов пока нет.</p>';
     foreach (array_slice($orders, 0, 20) as $row) {
         echo '<article class="card"><h2>' . esc_html('SM-' . $row->id . ' · ' . $row->service) . '</h2>';
         echo '<p>' . esc_html(get_date_from_gmt($row->created, 'd.m.Y H:i') . ' · ' . $row->contact) . '</p><ul>';
-        foreach (json_decode($row->details, true) as [$label, $value]) echo '<li>' . esc_html($label . ': ' . $value) . '</li>';
-        echo '</ul><p>' . nl2br(esc_html($row->note)) . '</p>';
+        $details = json_decode($row->details, true);
+        if (isset($details['items'])) {
+            echo '</ul>';
+            smile_cart_admin_items($row->id, $details['items']);
+        } else {
+            foreach ($details as [$label, $value]) echo '<li>' . esc_html($label . ': ' . $value) . '</li>';
+            echo '</ul>';
+        }
+        echo '<p>' . nl2br(esc_html($row->note)) . '</p>';
         if ($row->file_name !== '') {
             $url = add_query_arg(['action' => 'smile_download', 'id' => $row->id], admin_url('admin-post.php'));
             echo '<p><a href="' . esc_url(wp_nonce_url($url, 'smile_file_' . $row->id)) . '">' . esc_html('Скачать ' . $row->file_name) . '</a></p>';
         }
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="smile_delete"><input type="hidden" name="id" value="' . (int) $row->id . '">';
         wp_nonce_field('smile_delete_' . $row->id);
-        echo '<details><summary>Удалить заказ</summary><p>Заказ и файл будут удалены.</p><button type="submit" class="button">Подтвердить удаление</button></details></form></article>';
+        echo '<details><summary>Удалить заказ</summary><p>Заказ и все вложения будут удалены.</p><button type="submit" class="button">Подтвердить удаление</button></details></form></article>';
     }
     $url = admin_url('admin.php?page=smile-orders');
     if ($page > 1) echo '<a href="' . esc_url(add_query_arg('pnum', $page - 1, $url)) . '">Новые заказы</a> ';

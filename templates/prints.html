@@ -7,12 +7,12 @@
       <div class="example-caption"><strong id="sample-size">10 × 15 см</strong><span id="sample-paper">Матовая бумага</span></div>
       <div class="file-tools"><label class="file-pick">Примерить своё фото<input type="file" id="local-photo" accept="image/jpeg,image/png,image/webp"></label><button class="plain-button" id="reset-photo" type="button" hidden>Убрать фото</button><small>JPG, PNG или WebP. Выбранный снимок появится и в форме заказа.</small></div><p class="file-status" role="status" id="file-status"></p>
     </div>
-    <form class="product-form" id="order" data-kind="prints">
-      <h2>Параметры печати</h2><p>{{catalog.prints.detail}}</p>
+    <form class="product-form" id="order" data-kind="prints" data-title="{{field('prints','title')}}">
+      <h2>Параметры печати</h2><p>{{field("prints","detail")}}</p>
       <fieldset class="size-field"><legend class="field-label">Размер отпечатка</legend><div class="size-options">{% for size in ['10 × 15','15 × 20','20 × 30'] %}<label><input type="radio" name="size" value="{{size}}" {% if loop.first %}checked{% endif %}><span>{{size}}</span></label>{% endfor %}</div></fieldset>
       <div class="input-row"><label>Бумага<select id="paper"><option>Матовая</option><option>Глянцевая</option><option>Сатиновая</option></select></label><label>Ориентация<select id="orientation"><option value="wide">Альбомная</option><option value="tall">Книжная</option></select></label></div>
       <label class="field-label print-qty" for="quantity">Количество отпечатков</label><input id="quantity" type="number" value="1" min="1" max="9999" step="1" required>
-      <div class="quote-row"><span>Фотопечать по прайсу</span><strong>{{catalog.prints.price}}</strong></div><p class="price-note">Точную цену для выбранного размера и тиража подскажет салон.</p>
+      <div class="quote-row"><span>{{field("prints","title")}}</span><strong>{{field("prints","price")}}</strong></div><p class="price-note">Точную цену для выбранного размера и тиража подскажет салон.</p>
       {% include "ask.html" %}
     </form>
   </div></div>

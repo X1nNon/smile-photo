@@ -19,6 +19,7 @@ function updatePrintPreview() {
 
 function updateService() {
   const option = product.selectedOptions[0];
+  for (const group of order.querySelectorAll('[data-for-service]')) group.hidden = group.dataset.forService !== option.dataset.id;
   document.querySelector('#item-detail').textContent = option.dataset.detail;
   document.querySelector('#item-price').textContent = option.dataset.price;
 }
@@ -26,6 +27,7 @@ function updateService() {
 if (product) {
   const index = new URLSearchParams(location.search).get('service');
   if (index !== null && Array.from(product.options).some(option => option.value === index)) product.value = index;
+  if (/^\d+$/.test(index || '') && product.options[Number(index)]) product.selectedIndex = Number(index);
   updateService();
   product.addEventListener('change', updateService);
 }
@@ -88,14 +90,14 @@ if (order.dataset.kind === 'prints') {
     }
   });
 }
-order.addEventListener('submit', event => {
+if (product || order.dataset.kind === 'prints') order.addEventListener('submit', event => {
   event.preventDefault();
   if (order.dataset.kind === 'prints') {
-    openCheckout({kind:'prints',service:'Фотопечать',previewFile:printFile,rows:[
+    openCheckout({kind:'prints',service:order.dataset.title,serviceId:'prints',quantity:quantity.value,previewFile:printFile,rows:[
       ['Размер', size() + ' см'], ['Бумага', document.querySelector('#paper').value],
-      ['Ориентация', document.querySelector('#orientation').selectedOptions[0].text], ['Количество', quantity.value + ' шт.']
+      ['Ориентация', document.querySelector('#orientation').selectedOptions[0].text]
     ]});
   } else {
-    openCheckout({kind:order.dataset.kind,service:product.selectedOptions[0].text,rows:[['Количество',quantity.value]]});
+    openCheckout({kind:order.dataset.kind,service:product.selectedOptions[0].text,serviceId:product.selectedOptions[0].dataset.id,quantity:quantity.value,rows:Array.from(order.querySelectorAll('.item-options:not([hidden]) [data-param]'), field => [field.dataset.param,field.value])});
   }
 });

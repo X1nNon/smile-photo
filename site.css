@@ -183,3 +183,19 @@
 .print-qty { margin-top:14px; }
 @media(max-width:460px) { .checkout { padding:15px; max-height:94dvh; } }
 @media(prefers-color-scheme:dark) { .field-error { color:#ffb899; } }
+#open-cart { border:0; cursor:pointer; }
+#cart-count { display:inline-grid; place-items:center; min-width:1.5rem; height:1.5rem; padding:0 .3rem; color:#fff; background:#442e20; border-radius:50%; font-size:.8rem; }
+.cart-lines { list-style:none; padding:0; margin:0 0 .8rem; }
+.cart-lines li { padding:13px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.cart-lines li:first-child { border-top:1px solid var(--line); }
+.cart-lines li>strong { display:block; }
+.cart-lines li>p,.cart-lines li>small { display:block; margin:3px 0; font-size:.85rem; color:var(--muted); }
+.line-controls { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:9px; }
+.line-controls label { font-size:.87rem; }
+.line-controls input { width:5rem; margin-left:.3rem; border:1px solid var(--line); border-radius:5px; background:var(--paper); color:var(--ink); padding:4px; }
+.continue-shopping { display:inline-block; font-size:.9rem; margin:3px 0 8px; }
+.cart-intro { margin-bottom:10px; }
+.checkout .demo-note { margin-top:6px; }
+
+.item-options[hidden] { display:none; }
+.item-options { margin-bottom:14px; }

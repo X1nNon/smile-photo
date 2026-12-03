@@ -1,29 +1,31 @@
 <dialog id="contact" class="checkout" aria-labelledby="checkout-title">
-  <button type="button" class="dismiss" aria-label="Закрыть форму"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
+  <button type="button" class="dismiss" aria-label="Закрыть"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
   <div class="checkout-head"><img src="assets/mark.svg" width="31" height="31" alt=""><span>Фотосалон Smile</span></div>
-  <h2 id="checkout-title" tabindex="-1">Ваш <em>заказ</em></h2>
-  <form id="checkout-form" data-endpoint="{{ orders_endpoint }}" enctype="multipart/form-data" method="dialog">
+  <h2 id="checkout-title" tabindex="-1">Ваша корзина</h2>
+  <form id="item-form" hidden>
     <div class="order-slip"><strong id="checkout-service"></strong><dl id="checkout-details"></dl></div>
-    <label class="checkout-label" for="design-file">Файл для заказа <small id="file-optional"></small></label>
-    <div class="attach-box">
-      <label for="design-file" class="attach-pick"><svg class="icon" aria-hidden="true"><use href="#file"/></svg><span id="attach-text">Выбрать файл</span>
-        <input type="file" id="design-file" aria-describedby="file-rule file-error">
-      </label>
-      <button id="remove-file" type="button" class="plain-button" hidden>Убрать</button>
-    </div>
-    <span id="file-rule" class="checkout-help"></span><p id="file-error" class="field-error" role="alert"></p>
-    <label class="checkout-label" for="reply-to">Телефон или почта</label>
-    <input id="reply-to" type="text" maxlength="150" placeholder="+7 999 123-45-67 или имя@почта.ру" {% if orders_endpoint %}required{% endif %}>
-    <label class="checkout-label" for="order-note">Комментарий <small>по желанию</small></label>
-    <textarea id="order-note" rows="2" maxlength="1000" placeholder="Например, к какому дню нужен заказ"></textarea>
-    <p class="checkout-help mode-note">{% if orders_endpoint %}Салон получит состав заказа и прикреплённый файл. Стоимость и срок подтвердит сотрудник.{% else %}Это пример формы. Можно попробовать со своим файлом и оставить контакт пустым. Файл останется на устройстве.{% endif %}</p>
-    <p class="field-error" id="submit-error" role="alert"></p>
-    <button class="action" type="submit" id="checkout-submit">{% if orders_endpoint %}Отправить заказ{% else %}Посмотреть итог заказа{% endif %}</button>
+    <label class="checkout-label" for="design-file">Файл для этой позиции <small id="file-optional"></small></label>
+    <div class="attach-box"><label class="attach-pick" for="design-file"><svg class="icon" aria-hidden="true"><use href="#file"/></svg><span id="attach-text">Выбрать файл</span><input type="file" id="design-file" aria-describedby="file-rule item-error"></label><button type="button" id="remove-file" class="plain-button" hidden>Убрать</button></div>
+    <span id="file-rule" class="checkout-help"></span>
+    <label class="checkout-label" for="item-note">Пожелания к этой позиции <small>по желанию</small></label>
+    <input id="item-note" type="text" maxlength="300" placeholder="Например, расположить рисунок по центру">
+    <p id="item-error" class="field-error" role="alert"></p>
+    <button class="action" type="submit">Добавить в корзину</button>
   </form>
-  <section id="receipt" hidden aria-labelledby="receipt-title">
-    <h3 id="receipt-title" tabindex="-1"></h3>
-    <p class="checkout-help" id="receipt-note"></p>
-    <div class="order-slip"><strong id="receipt-service"></strong><dl id="receipt-details"></dl></div>
-    <button class="action" id="receipt-back" type="button"></button>
-  </section>
+  <div id="basket-view" hidden>
+    <p id="empty-cart" class="cart-intro">Корзина пока пуста.</p>
+    <ul id="cart-lines" class="cart-lines" aria-label="Состав заказа"></ul>
+    <a class="text-link continue-shopping" href="./#services">Продолжить выбор услуг</a>
+    <form id="checkout-form" data-endpoint="{{ orders_endpoint }}" hidden>
+      <label class="checkout-label" for="reply-to">Телефон или почта</label>
+      <input id="reply-to" type="text" maxlength="150" placeholder="+7 999 123-45-67 или имя@почта.ру" {% if orders_endpoint %}required{% endif %}>
+      <label class="checkout-label" for="order-note">Комментарий к заказу <small>по желанию</small></label>
+      <textarea id="order-note" rows="2" maxlength="1000" placeholder="Например, к какому дню нужен заказ"></textarea>
+      <p class="checkout-help mode-note">Салон проверит файлы, согласует с вами цену и только потом пришлёт ссылку на оплату.</p>
+      {% if not orders_endpoint %}<p class="checkout-help demo-note">Демонстрация. Используйте пробные файлы. Салон этот заказ не получит.</p>{% endif %}
+      <button class="action" id="checkout-submit" type="submit">{% if orders_endpoint %}Отправить заказ{% else %}Посмотреть итог заказа{% endif %}</button>
+    </form>
+    <p class="field-error" id="submit-error" role="alert"></p>
+  </div>
+  <section id="receipt" hidden><p id="receipt-note"></p><ul id="receipt-lines" class="cart-lines"></ul><button type="button" class="action" id="receipt-back">Закрыть</button></section>
 </dialog>

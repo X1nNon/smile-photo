@@ -2,6 +2,7 @@ components:
   service:
     type: object
     fields:
+      - {name: id, label: Код услуги, type: string, required: true}
       - {name: title, label: Название услуги, type: string, required: true}
       - {name: detail, label: Описание, type: text, required: true}
       - {name: price, label: Цена или диапазон в рублях, type: string, required: true}

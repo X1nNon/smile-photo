@@ -4,7 +4,7 @@
 {% include "crumb.html" %}
       <div class="intro">
         <h1>Фото на <em>документы</em></h1>
-        <p>Выберите документ и укажите,<br class="desktop-only"> как хотите получить снимки.</p>
+        <p>{{field("document","detail")}}</p>
       </div>
       <div class="workbench" data-format="both">
         <figure class="proof">
@@ -43,7 +43,7 @@
               <label class="choice"><input type="radio" name="format" value="both" checked><span class="choice-inner"><svg class="icon" aria-hidden="true"><use href="#both"/></svg><span>Оба варианта</span><i></i></span></label>
             </div>
           </fieldset>
-          <div class="quote-row"><span>Фото на документы</span><strong>{{catalog.document.price}}</strong></div>
+          <div class="quote-row"><span data-document-title>{{field("document","title")}}</span><strong>{{field("document","price")}}</strong></div>
           <p class="price-note">Это диапазон по прайсу Smile. Цену выбранного комплекта и время выдачи подскажет фотограф.</p>
           <a class="action" id="ask" href="https://vk.me/club242142069">Заказать</a>
           <a class="action print-link" href="https://x1nnon.github.io/smile-photo/documents.html">Попробовать выбор на сайте</a>

@@ -1,15 +1,18 @@
-"""Build a static site from the editable salon catalogue."""
+"""Build the GitHub Pages preview and the installable WordPress site from the same templates."""
 import json
 import os
+import re
 from pathlib import Path
 from shutil import copy2, copytree
+from zipfile import ZipFile, ZIP_DEFLATED
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
+from markupsafe import Markup
 
 ROOT = Path(__file__).resolve().parent
 DEST = ROOT / os.environ.get("SMILE_OUTPUT_DIR", "dist")
-ORDERS_ENDPOINT = os.environ.get("SMILE_ORDERS_ENDPOINT", "")
-if ORDERS_ENDPOINT and (not ORDERS_ENDPOINT.startswith("/") or ORDERS_ENDPOINT.startswith("//") or "\\" in ORDERS_ENDPOINT):
+ENDPOINT = os.environ.get("SMILE_ORDERS_ENDPOINT", "")
+if ENDPOINT and (not ENDPOINT.startswith("/") or ENDPOINT.startswith("//") or "\\" in ENDPOINT):
     raise ValueError("Укажите путь к WordPress на том же домене")
 PAGES = [
     ("index", "Фотосалон Smile на проспекте Славы", "Фото на документы, фотопечать, копирование и сувениры в Купчино. Адрес, цены и контакты фотосалона Smile."),
@@ -28,14 +31,55 @@ groups = [
 ]
 for _, _, entries in groups:
     for entry in entries:
-        if not all(isinstance(entry.get(key), str) and entry[key].strip() for key in ("title", "detail", "price")):
-            raise ValueError("Заполните название, описание и цену каждой услуги")
-DEST.mkdir(exist_ok=True)
+        if not all(isinstance(entry.get(key), str) and entry[key].strip() for key in ("id", "title", "detail", "price")):
+            raise ValueError("Заполните код, название, описание и цену каждой услуги")
+    if len({entry["id"] for entry in entries}) != len(entries):
+        raise ValueError("Коды услуг в разделе должны быть уникальны")
+DEST.mkdir(parents=True, exist_ok=True)
 copytree(ROOT / "assets", DEST / "assets", dirs_exist_ok=True)
-for name in ("styles.css", "site.css", "app.js", "order.js", "smile-card.pdf"):
+public_files = ("styles.css", "site.css", "app.js", "order.js", "cart-store.js", "smile-card.pdf")
+for name in public_files:
     copy2(ROOT / name, DEST / name)
-for slug, title, description in PAGES:
+
+
+def page_html(slug, title, description, wordpress=False):
     template = "service.html" if slug in ("copies", "gifts") else slug + ".html"
-    html = env.get_template(template).render(slug=slug, title=title, description=description, catalog=catalog, groups=groups, orders_endpoint=ORDERS_ENDPOINT)
-    (DEST / (slug + ".html")).write_text(html, encoding="utf-8")
-print(f"Собрано страниц: {len(PAGES)}")
+
+    def field(group, key):
+        if wordpress:
+            return Markup("<?= esc_attr($catalog['%s']['%s']) ?>" % (group, key))
+        return catalog[group][key]
+
+    endpoint = Markup("<?= esc_url(rest_url('smile/v2/orders')) ?>") if wordpress else ENDPOINT
+    html = env.get_template(template).render(slug=slug, title=title, description=description, catalog=catalog,
+        groups=groups, orders_endpoint=endpoint, wp_build=wordpress, field=field)
+    if not wordpress:
+        return html
+    asset_url = "<?= esc_url($assets) ?>"
+    html = html.replace("https://x1nnon.github.io/smile-photo/assets/", asset_url + "assets/")
+    html = html.replace("https://x1nnon.github.io/smile-photo/documents.html", "?smile_page=documents")
+    html = re.sub(r'(?<=[=" ])assets/', lambda _: asset_url + 'assets/', html)
+    for name in public_files:
+        html = html.replace('="' + name + '"', '="' + asset_url + name + '"')
+    home = "<?= esc_url(trailingslashit(home_url())) ?>"
+    html = html.replace('href="./', 'href="' + home)
+    html = re.sub(r'href="(documents|prints|copies|gifts)\.html"', lambda m: 'href="' + home + '?smile_page=' + m[1] + '"', html)
+    return "<?php defined('ABSPATH') || exit; ?>\n" + html
+
+
+with ZipFile(DEST / "smile-orders.zip", "w", ZIP_DEFLATED) as plugin:
+    for php in sorted((ROOT / "wordpress/smile-orders").glob("*.php")):
+        plugin.write(php, "smile-orders/" + php.name)
+    for name in public_files:
+        plugin.write(DEST / name, "smile-orders/site/" + name)
+    for asset in sorted((ROOT / "assets").rglob("*")):
+        if asset.is_file():
+            plugin.write(asset, "smile-orders/site/" + asset.relative_to(ROOT).as_posix())
+    plugin.write(ROOT / "content/catalog.json", "smile-orders/site/catalog.json")
+    for slug, title, description in PAGES:
+        (DEST / (slug + ".html")).write_text(page_html(slug, title, description), encoding="utf-8")
+        plugin.writestr("smile-orders/site/" + slug + ".php", page_html(slug, title, description, True))
+preview = json.loads((ROOT / "wordpress/preview.json").read_text(encoding="utf-8"))
+preview["steps"].append({"step": "runPHP", "code": (ROOT / "wordpress/preview-order.php").read_text(encoding="utf-8")})
+(DEST / "wordpress-preview.json").write_text(json.dumps(preview, ensure_ascii=False, indent=2), encoding="utf-8")
+print(f"Собрано страниц: {len(PAGES)}. Пакет WordPress: {DEST / 'smile-orders.zip'}")
