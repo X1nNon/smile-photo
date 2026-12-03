@@ -5,6 +5,14 @@
     "price": "400–650 ₽",
     "id": "document"
   },
+  "document_sets": {
+    "Паспорт РФ": {"print": null, "both": null},
+    "Загранпаспорт": {"print": null, "both": null},
+    "Виза": {"print": null, "both": null},
+    "Студенческий билет": {"print": null, "both": null},
+    "Медкнижка": {"print": null, "both": null},
+    "Военный билет": {"print": null, "both": null}
+  },
   "prints": {
     "title": "Фотопечать",
     "detail": "10×15, 15×20 и 20×30 см. На выбор матовая, глянцевая или сатиновая бумага.",

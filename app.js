@@ -11,7 +11,6 @@ const orderNote = document.querySelector('#order-note');
 const submitOrder = document.querySelector('#checkout-submit');
 const cartButton = document.querySelector('#open-cart');
 const mobileBar = document.querySelector('.mobile-order-bar');
-const cartPicker = document.querySelector('#cart-picker');
 const live = Boolean(checkout.dataset.endpoint);
 let currentCart = {items:[]}, selection, chosenFile, editing, busy = false;
 
@@ -30,43 +29,46 @@ function showBadge(cart) {
 }
 function announceCart(message) { document.querySelector('#cart-status').textContent = message; }
 function cartError(message) { document.querySelector('#basket-error').textContent = message; }
-function counts(cart) {
-  const prints = cart.items.filter(x=>x.kind==='prints');
-  return { photos:prints.length, copies:prints.reduce((n,x)=>n+x.quantity,0), other:cart.items.length-prints.length };
-}
-function summaryText(cart) {
-  const count = counts(cart);
-  return [count.copies ? pieces(count.copies) : '',count.other ? positions(count.other) : ''].filter(Boolean).join(' + ');
+function orderTotals(cart) {
+  const groups = new Map();
+  for (const item of cart.items) {
+    const unit = quantityUnit(item);
+    const key = item.kind + '/' + item.serviceId + '/' + unit.label;
+    if (!groups.has(key)) groups.set(key,{name:item.service, count:0, format:unit.format});
+    groups.get(key).count += item.quantity;
+  }
+  return Array.from(groups.values(), group => [group.name, group.format(group.count)]);
 }
 function totals(cart) {
   currentCart = cart; showBadge(cart);
-  const n = counts(cart), rows = [];
-  if (n.photos) rows.push(['Фотографии',n.photos],['Отпечатки',n.copies]);
-  if (n.other) rows.push(['Другие позиции',n.other]);
-  document.querySelector('#cart-totals').replaceChildren(...rows.flatMap(([k,v])=>[make('dt',k),make('dd',v)]));
-  mobileBar.querySelector('strong').textContent = summaryText(cart);
+  const rows = orderTotals(cart);
+  document.querySelector('#cart-totals').replaceChildren(...rows.flatMap(([label,value])=>[make('dt',label),make('dd',value)]));
+  mobileBar.querySelector('strong').textContent = rows.length <= 2 ? rows.map(row=>row[1]).join(' + ') : positions(cart.items.length);
 }
 function line(item) {
-  const li = make('li','','photo-card');
+  const isPrint = item.kind === 'prints';
+  const isDocument = item.kind === 'documents';
+  const details = Object.fromEntries(item.rows);
+  const li = make('li','',isPrint ? 'photo-card' : 'service-card');
   li.dataset.itemId=item.id;
-  const name = item.file?.name || item.service;
+  const name = (isDocument && details['Документ']) || (isPrint && item.file?.name) || item.service;
   const picture = artwork(item);
   const remove = iconButton('trash','Удалить '+name,'image-remove');
   remove.onclick = async () => {
     try {
-      const i = currentCart.items.findIndex(x=>x.id===item.id);
+      const i = Array.from(document.querySelectorAll('#cart-lines .image-remove')).indexOf(remove);
       const updated = await cartStore.update(b=>{b.items=b.items.filter(x=>x.id!==item.id);b.pending=null;});
       renderBasket(updated);
       const next = document.querySelectorAll('#cart-lines .image-remove');
-      (next[Math.min(i,next.length-1)] || document.querySelector('#empty-cart .choose-photos')).focus();
+      (next[Math.min(i,next.length-1)] || document.querySelector('#empty-cart .browse-services')).focus();
       announceCart('Убрано: '+name);
     } catch { cartError('Не удалось убрать позицию. Попробуйте ещё раз.'); }
   };
-  picture.append(remove);
   const info = make('div','','card-info');
-  const label = make('strong',item.kind==='prints' ? name : item.service,'photo-name');
+  if (isDocument) info.append(make('span',item.service,'service-category'));
+  const label = make('strong',name,'photo-name');
   label.title = name; info.append(label);
-  if (item.kind === 'prints') {
+  if (isPrint) {
     const [size,paper,orientation] = printParams(item);
     const settings = make('button','','photo-settings');
     settings.type='button'; settings.title='Изменить параметры: '+name;
@@ -75,15 +77,21 @@ function line(item) {
     settings.onclick=()=>openEditor(item);
     info.append(settings);
   } else {
-    if (item.file) info.append(make('small',name,'item-description'));
-    if (item.rows.length) info.append(make('small',itemCaption(item),'item-description'));
+    const description = isDocument
+      ? details['Получение']
+      : item.rows.map(([key,value])=>key + ': ' + value).join(' · ');
+    if (description) info.append(make('span',description,'service-format'));
+    if (isDocument && details['Получение'] !== 'Цифровой файл') {
+      info.append(make('small',details['В одном комплекте'] ? 'В комплекте: ' + details['В одном комплекте'] : 'Число отпечатков уточнит салон','item-description'));
+    }
+    if (item.file) info.append(make('small',item.file.name,'item-filename'));
   }
   if (item.note) info.append(make('small',item.note,'item-description'));
   const strip=make('div','','card-bottom'), stepper=make('div','','stepper');
-  const unit = item.kind==='prints'?'Копии':'Кол-во';
+  const unit = quantityUnit(item).label;
   const input=make('input');
   Object.assign(input,{type:'number',min:1,max:9999,step:1,inputMode:'numeric',value:item.quantity});
-  input.setAttribute('aria-label','Количество: '+name);
+  input.setAttribute('aria-label',unit + ': '+name);
   const less=iconButton('minus','Уменьшить количество: '+name,'step-button');
   const more=iconButton('plus','Увеличить количество: '+name,'step-button');
   const reflect = value => { less.disabled=value<=1; more.disabled=value>=9999; };
@@ -103,7 +111,8 @@ function line(item) {
   less.onclick=()=>setQuantity(Number(input.value)-1);more.onclick=()=>setQuantity(Number(input.value)+1);
   input.onchange=()=>setQuantity(Number(input.value));
   stepper.append(less,input,more); strip.append(make('span',unit),stepper);
-  info.append(strip); li.append(picture,info);
+  if (isPrint) { picture.append(remove); info.append(strip); li.append(picture,info); }
+  else li.append(picture,info,strip,remove);
   return li;
 }
 function returnToPhoto(id) {
@@ -119,7 +128,13 @@ function renderBasket(cart) {
   document.querySelector('#empty-cart').hidden = cart.items.length>0;
   document.querySelector('#cart-layout').hidden = !cart.items.length;
   mobileBar.hidden = basketView.hidden || !cart.items.length;
-  document.querySelector('#cart-lines').replaceChildren(...cart.items.map(line));
+  for (const [id,isPhoto] of [['photo-group',true],['service-group',false]]) {
+    const group = document.getElementById(id);
+    const items = cart.items.filter(item => (item.kind === 'prints') === isPhoto);
+    group.hidden = !items.length;
+    group.querySelector('.group-count').textContent = isPhoto ? photos(items.length) : positions(items.length);
+    group.querySelector('ul').replaceChildren(...items.map(line));
+  }
   if (cart.pending && !replyTo.value && !orderNote.value) {
     replyTo.value=cart.pending.contact;orderNote.value=cart.pending.note;
   }
@@ -137,7 +152,7 @@ async function putItems(items) {
   if (cart.items.length > items.length) returnToPhoto(items[0].id);
   announceCart('Добавлено: '+positions(items.length));
 }
-async function addPrints(entries,rows=defaultPrintRows(),quantity=1,service=basketView.dataset.printsTitle) {
+async function addPrints(entries,rows,quantity,service) {
   await putItems(entries.map(({file,thumb})=>({id:crypto.randomUUID(),kind:'prints',service,serviceId:'prints',
     rows,quantity:Number(quantity),file,thumb,note:''})));
 }
@@ -148,7 +163,7 @@ function openEditor(item) {
   editor.elements.namedItem('edit-size').value=size || photoFormats[0];
   editor.elements.paper.value=paper || 'Матовая';
   editor.elements.orientation.value=orientation || 'По снимку';
-  editor.querySelector('.apply-all').hidden=counts(currentCart).photos<2;
+  editor.querySelector('.apply-all').hidden=currentCart.items.filter(item=>item.kind==='prints').length<2;
   editor.querySelector('.edit-preview').replaceChildren(artwork(item,'editor-art'));
   editor.querySelector('.edit-name').textContent=item.file.name;
   editor.querySelector('.field-error').textContent='';
@@ -171,25 +186,7 @@ for (const button of document.querySelectorAll('.back-basket')) button.onclick=a
   await openBasket();
   if (id) returnToPhoto(id);
 };
-for (const button of document.querySelectorAll('.choose-photos')) button.onclick=()=>cartPicker.click();
-async function importCart(files) {
-  if (!files.length || busy) return;
-  busy=true;cartError('');
-  const selectors=Array.from(document.querySelectorAll('.choose-photos'));
-  selectors.forEach(b=>{b.disabled=true;});basketView.setAttribute('aria-busy','true');
-  try {
-    const progress = basketView.querySelector('.import-progress');
-    progress.hidden = false;
-    const {ready,warning} = await preparePhotos(files, message => { progress.textContent=message; });
-    await addPrints(ready);
-    if (warning) cartError(warning);
-  } catch(e) {cartError(e.message);}
-  finally {basketView.querySelector('.import-progress').hidden=true;busy=false;selectors.forEach(b=>{b.disabled=false;});basketView.removeAttribute('aria-busy');}
-}
-cartPicker.onchange=()=>{const files=Array.from(cartPicker.files);cartPicker.value='';importCart(files);};
-basketView.ondragover=e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();basketView.classList.add('drag-over');}};
-basketView.ondragleave=e=>{if(!basketView.contains(e.relatedTarget))basketView.classList.remove('drag-over');};
-basketView.ondrop=e=>{e.preventDefault();basketView.classList.remove('drag-over');importCart(Array.from(e.dataTransfer.files));};
+for (const link of dialog.querySelectorAll('.browse-services')) link.addEventListener('click', () => dialog.close());
 
 function openCheckout({kind,service,serviceId,rows,quantity=1}) {
   if(busy)return;
@@ -200,9 +197,10 @@ function openCheckout({kind,service,serviceId,rows,quantity=1}) {
   document.querySelector('#remove-file').hidden=true;
   document.querySelector('#picked-files').replaceChildren();
   document.querySelector('#file-rule').textContent=upload.accept.replaceAll('.','').replaceAll(',',', ').toUpperCase()+' · до 8 МБ';
+  document.querySelector('#file-label').textContent=kind==='documents'?'Фотография':kind==='copies'?'Документ':'Макет';
   document.querySelector('#file-optional').textContent=kind==='gifts'?'':'по желанию';
   document.querySelector('#checkout-service').textContent=service;
-  document.querySelector('#checkout-details').replaceChildren(...[...rows,['Количество',quantity]].flatMap(([k,v])=>[make('dt',k),make('dd',v)]));
+  document.querySelector('#checkout-details').replaceChildren(...[...rows,[quantityUnit(selection).label,quantity]].flatMap(([k,v])=>[make('dt',k),make('dd',v)]));
   document.querySelector('#item-error').textContent='';view(itemForm,service);
 }
 function itemFile(file) {
@@ -233,7 +231,7 @@ for(const button of document.querySelectorAll('.checkout-next')) button.onclick=
   try {
     const cart=await cartStore.read();if(!cart.items.length)return openBasket();
     document.querySelector('.mini-reel').replaceChildren(...cart.items.slice(0,4).map(x=>artwork(x,'reel-frame')));
-    document.querySelector('#review-summary').textContent=summaryText(cart);
+    document.querySelector('#review-summary').textContent=orderTotals(cart).map(([label,value])=>label+' · '+value).join('\n');
     document.querySelector('#submit-error').textContent='';view(checkout,'Оформление заказа');
   } catch {cartError('Не удалось открыть заказ.');}
 };
@@ -303,7 +301,9 @@ checkout.onsubmit=async event=>{
     });
     const reference=live?await sendOrder(cart):'';
     document.querySelector('#receipt-lines').replaceChildren(...cart.items.map(item=>{
-      const li=make('li');li.append(artwork(item,'reel-frame'),make('span',item.file?.name || item.service),make('b',item.quantity+' шт.'));return li;
+      const li=make('li');
+      const name = item.kind === 'documents' ? Object.fromEntries(item.rows)['Документ'] || item.service : item.file?.name || item.service;
+      li.append(artwork(item,'reel-frame'),make('span',name),make('b',quantityUnit(item).format(item.quantity)));return li;
     }));
     document.querySelector('#receipt-note').textContent=live?'Салон свяжется с вами для согласования цены и оплаты.':'Состав заказа сохранён на этом устройстве.';
     if(live){
@@ -327,7 +327,18 @@ if (bench) {
     bench.dataset.format = mode;
     document.querySelector('#result-document').textContent = doc.value;
     document.querySelector('#result-format').textContent = formats[mode];
-    return [['Документ',doc.value],['Получение',formats[mode]]];
+    const rows = [['Документ',doc.value],['Получение',formats[mode]]];
+    const count = Number(doc.selectedOptions[0].dataset[mode]);
+    let description = 'Вы получите цифровой файл без бумажных отпечатков.';
+    if (mode !== 'file') {
+      description = 'Количество отпечатков в комплекте уточнит салон при согласовании заказа.';
+      if (Number.isInteger(count) && count > 0) {
+        rows.push(['В одном комплекте',pieces(count)]);
+        description = 'В одном комплекте: ' + pieces(count) + (mode === 'both' ? ' и цифровой файл.' : '.');
+      }
+    }
+    document.querySelector('#document-includes').textContent = description;
+    return rows;
   }
   bench.addEventListener('change', updateCard);
   window.addEventListener('pageshow', updateCard);

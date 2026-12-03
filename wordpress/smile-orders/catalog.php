@@ -2,9 +2,11 @@
 defined('ABSPATH') || exit;
 
 function smile_catalog() {
+    $defaults = json_decode(file_get_contents(__DIR__ . '/site/catalog.json'), true);
     $saved = get_option('smile_catalog_v2');
-    if (is_array($saved)) return $saved;
-    return json_decode(file_get_contents(__DIR__ . '/site/catalog.json'), true);
+    if (!is_array($saved)) return $defaults;
+    $saved['document_sets'] = array_replace_recursive($defaults['document_sets'], $saved['document_sets'] ?? []);
+    return $saved;
 }
 
 function smile_price_rows($catalog) {
@@ -42,6 +44,18 @@ function smile_catalog_editor() {
                 if ($field==='detail') echo '<textarea class="large-text" name="'.$name.'" maxlength="600" rows="2">'.esc_textarea($row[$field]).'</textarea>';
                 else echo '<input class="regular-text" name="'.$name.'" maxlength="'.($field==='price'?80:150).'" value="'.esc_attr($row[$field]).'">';
                 echo '</label></p>';
+            }
+            if ($key === 'document') {
+                echo '<h3>Отпечатков в одном комплекте</h3><p>Оставьте поле пустым, если количество нужно уточнять при заказе.</p>';
+                echo '<table class="widefat"><thead><tr><th>Документ</th><th>Отпечатки</th><th>Отпечатки + файл</th></tr></thead><tbody>';
+                foreach ($catalog['document_sets'] as $document => $counts) {
+                    echo '<tr><th scope="row">'.esc_html($document).'</th>';
+                    foreach (['print'=>'Отпечатки','both'=>'Отпечатки + файл'] as $mode=>$caption) {
+                        echo '<td><input class="small-text" type="number" min="1" max="999" step="1" aria-label="'.esc_attr($document.' · '.$caption).'" name="'.esc_attr('document_sets['.$document.']['.$mode.']').'" value="'.esc_attr($counts[$mode] ?? '').'"></td>';
+                    }
+                    echo '</tr>';
+                }
+                echo '</tbody></table>';
             }
             if ($multiple && $row['id']) echo '<label><input type="checkbox" name="'.esc_attr($prefix.'[remove]').'" value="1"> Удалить услугу</label>';
             echo '</fieldset>';
@@ -83,6 +97,18 @@ add_action('admin_post_smile_save_catalog',function () {
             $clean[$id]=compact('id','title','detail','price');
         }
         $next[$key]=$multiple?array_values($clean):reset($clean);
+    }
+    $next['document_sets'] = $current['document_sets'];
+    $submitted = wp_unslash($_POST['document_sets'] ?? []);
+    foreach ($current['document_sets'] as $document => $counts) {
+        foreach (['print','both'] as $mode) {
+            $value = $submitted[$document][$mode] ?? null;
+            if ($value === null) continue;
+            if (!is_string($value) || ($value !== '' && !preg_match('/^[1-9][0-9]{0,2}$/D', $value))) {
+                wp_die('Укажите число отпечатков от 1 до 999 или оставьте поле пустым.');
+            }
+            $next['document_sets'][$document][$mode] = $value === '' ? null : (int)$value;
+        }
     }
     update_option('smile_catalog_v2',$next,false);
     wp_safe_redirect(admin_url('admin.php?page=smile-catalog&saved=1'));exit;

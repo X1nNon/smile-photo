@@ -8,7 +8,7 @@
   <div class="basket-body" id="basket-body">
     <form id="item-form" class="compact-panel" hidden>
       <div class="order-slip"><strong id="checkout-service"></strong><dl id="checkout-details"></dl></div>
-      <label class="checkout-label" for="design-file">Макет <small id="file-optional"></small></label>
+      <label class="checkout-label" for="design-file"><span id="file-label">Макет</span> <small id="file-optional"></small></label>
       <div class="attach-box"><label class="attach-pick" for="design-file">{{icon('file')}}<span id="attach-text">Выбрать файл</span><input type="file" id="design-file" aria-describedby="file-rule item-error"></label><button type="button" id="remove-file" class="plain-button" hidden>Убрать</button></div>
       <div id="picked-files" class="picked-files"></div><small id="file-rule" class="checkout-help"></small>
       <label class="checkout-label" for="item-note">Пожелания <small>по желанию</small></label>
@@ -16,20 +16,26 @@
       <p id="item-error" class="field-error" role="alert"></p>
       <button class="action" type="submit">Добавить в корзину {{icon('arrow-forward')}}</button>
     </form>
-    <div id="basket-view" data-prints-title="{{field('prints','title')}}" hidden>
+    <div id="basket-view" hidden>
       <p id="basket-error" class="field-error" role="alert"></p>
-      <p class="import-progress" role="status" hidden></p>
       <div id="empty-cart" class="empty-basket">
         <img class="empty-art" src="assets/hero-640.webp" alt="" width="640" height="480">
-        <div><h3>Какие снимки напечатать?</h3><p>Выберите фотографии. Размер и число копий можно настроить для каждого кадра.</p>
-        <button type="button" class="action choose-photos">{{icon('plus')}} Выбрать фотографии</button>
-        <a class="text-link continue-shopping" href="./#services">Посмотреть другие услуги</a></div>
+        <div><h3>Корзина пока пуста</h3><p>Выберите услугу и укажите, что хотите получить. Несколько услуг можно оформить одним заказом.</p>
+        <a class="action browse-services" href="./#services">Выбрать услугу {{icon('arrow-forward')}}</a></div>
       </div>
       <div id="cart-layout" hidden>
         <div class="collection">
-          <div class="collection-tools"><h3>Состав заказа</h3><button type="button" class="soft-button choose-photos">{{icon('plus')}} Добавить фото</button></div>
-          <ul id="cart-lines" class="cart-lines" aria-label="Состав заказа"></ul>
-          <a class="text-link continue-shopping" href="./#services">Добавить другую услугу</a>
+          <div id="cart-lines">
+            <section id="photo-group" aria-labelledby="photo-heading" hidden>
+              <h3 id="photo-heading">Фотопечать <span class="group-count"></span></h3>
+              <ul class="cart-lines" aria-labelledby="photo-heading"></ul>
+            </section>
+            <section id="service-group" aria-labelledby="service-heading" hidden>
+              <h3 id="service-heading">Услуги <span class="group-count"></span></h3>
+              <ul class="service-lines" aria-labelledby="service-heading"></ul>
+            </section>
+          </div>
+          <a class="text-link continue-shopping browse-services" href="./#services">Добавить другую услугу</a>
         </div>
         <aside class="order-ticket" aria-label="Итог заказа">
           <h3>Ваш заказ</h3><dl id="cart-totals"></dl>
@@ -37,7 +43,6 @@
           <button type="button" class="action checkout-next">К оформлению {{icon('arrow-forward')}}</button>
         </aside>
       </div>
-      <input type="file" id="cart-picker" multiple accept="image/jpeg,image/png,image/webp" hidden>
     </div>
     <form id="edit-print" class="compact-panel" hidden>
       <div class="edit-preview"></div><strong class="edit-name"></strong>

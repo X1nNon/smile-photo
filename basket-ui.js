@@ -1,7 +1,6 @@
 // Thumbnails are separate from print-quality originals. Decode one image at a time
 // when importing a batch, and keep the small preview with the item across pages.
 const photoFormats = ['10 × 15 см', '15 × 20 см', '20 × 30 см'];
-const defaultPrintRows = () => [['Размер', photoFormats[0]], ['Бумага', 'Матовая'], ['Ориентация', 'По снимку']];
 const make = (tag, text = '', className = '') => {
   const node = document.createElement(tag);
   if (text !== '') node.textContent = text;
@@ -26,6 +25,8 @@ function plural(count, one, few, many) {
   return count + ' ' + (ends >= 11 && ends <= 14 ? many : digit === 1 ? one : digit >= 2 && digit <= 4 ? few : many);
 }
 const pieces = n => plural(n,'отпечаток','отпечатка','отпечатков');
+const sets = n => plural(n,'комплект','комплекта','комплектов');
+const digitalFiles = n => plural(n,'файл','файла','файлов');
 const photos = n => plural(n,'фотография','фотографии','фотографий');
 const positions = n => plural(n,'позиция','позиции','позиций');
 function photoError(file) {
@@ -80,7 +81,7 @@ function artwork(item, className = 'line-art') {
     const url = URL.createObjectURL(blob);
     thumbUrls.set(img,url); img.alt = ''; img.decoding = 'async'; img.loading = 'lazy';
     img.onload = () => releaseImage(img);
-    img.onerror = () => { releaseImage(img); frame.replaceChildren(icon('prints')); };
+    img.onerror = () => { releaseImage(img); img.replaceWith(icon('prints')); };
     img.src = url; frame.append(img);
   } else {
     frame.classList.add('art-placeholder'); frame.append(icon(item.file ? 'file' : 'document'));
@@ -92,6 +93,11 @@ function printParams(item) {
   const values = Object.fromEntries(item.rows);
   return [values['Размер'],values['Бумага'],values['Ориентация']];
 }
-function itemCaption(item) {
-  return item.kind === 'prints' ? printParams(item).filter(Boolean).join(' · ') : item.rows.map(([k,v]) => k + ': ' + v).join(' · ');
+function quantityUnit(item) {
+  if (item.kind === 'prints') return {label:'Копии', format:pieces};
+  if (item.kind === 'documents') {
+    const digital = Object.fromEntries(item.rows)['Получение'] === 'Цифровой файл';
+    return digital ? {label:'Файлы',format:digitalFiles} : {label:'Комплекты',format:sets};
+  }
+  return {label:'Количество', format:n => n + ' шт.'};
 }

@@ -68,7 +68,7 @@ function smile_cart_submit(WP_REST_Request $request) {
             unset($result,$bytes);
         }
         $identity[]=[$kind,$id,$quantity,$details,$comment,$name,$file_digest];
-        $items[]=['service'=>$service,'quantity'=>$quantity,'rows'=>$details,'note'=>$comment,'file_name'=>$name];
+        $items[]=['kind'=>$kind,'service'=>$service,'quantity'=>$quantity,'rows'=>$details,'note'=>$comment,'file_name'=>$name];
     }
     if ($parts) return smile_order_error('Состав файлов изменился. Проверьте корзину.');
     $digest=hash('sha256',wp_json_encode([$contact,$note,$identity]));
@@ -92,7 +92,12 @@ function smile_cart_submit(WP_REST_Request $request) {
 
 function smile_cart_admin_items($id,$items) {
     foreach ($items as $i=>$item) {
-        echo '<section style="border-top:1px solid #dcdcde;padding:8px 0"><h3>'.esc_html(($i+1).'. '.$item['service'].' · '.$item['quantity'].' шт.').'</h3>';
+        $details = array_column($item['rows'], 1, 0);
+        $is_document = isset($item['kind']) ? $item['kind'] === 'documents' : isset($details['Документ'], $details['Получение']);
+        $quantity = $is_document
+            ? (($details['Получение'] ?? '') === 'Цифровой файл' ? 'Файлы: ' : 'Комплекты: ') . $item['quantity']
+            : $item['quantity'].' шт.';
+        echo '<section style="border-top:1px solid #dcdcde;padding:8px 0"><h3>'.esc_html(($i+1).'. '.$item['service'].' · '.$quantity).'</h3>';
         foreach ($item['rows'] as [$label,$value]) echo '<div>'.esc_html($label.': '.$value).'</div>';
         if ($item['note']!=='') echo '<p>'.esc_html($item['note']).'</p>';
         if ($item['file_name']!=='') {
