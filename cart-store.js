@@ -1,7 +1,9 @@
 // One basket per tab and site. Keep file blobs across page navigation as well as reloads.
 const cartStore = (() => {
-  const maxLines = 20;
-  const maxBytes = 16 * 1024 * 1024;
+  const legacyEndpoint = document.querySelector('#checkout-form').dataset;
+  const legacy = legacyEndpoint.endpoint && !legacyEndpoint.uploadEndpoint;
+  const maxLines = legacy ? 20 : 60;
+  const maxBytes = (legacy ? 16 : 200) * 1024 * 1024;
   const lifetime = 24 * 60 * 60 * 1000;
   let connection;
   let key;
@@ -43,9 +45,9 @@ const cartStore = (() => {
         if (!change) return;
         try {
           change(basket);
-          if (basket.items.length > maxLines) throw Error('В один заказ можно добавить до 20 позиций.');
+          if (basket.items.length > maxLines) throw Error('В один заказ можно добавить до ' + maxLines + ' позиций.');
           const total = basket.items.reduce((sum, item) => sum + (item.file?.size || 0), 0);
-          if (total > maxBytes) throw Error('Общий размер файлов в заказе должен быть не больше 16 МБ.');
+          if (total > maxBytes) throw Error('Файлы одного заказа должны занимать не больше ' + maxBytes / 1024 / 1024 + ' МБ.');
           basket.updated = Date.now();
           if (basket.items.length) store.put(basket, key);
           else store.delete(key);
@@ -56,5 +58,5 @@ const cartStore = (() => {
       transaction.onerror = () => {};
     });
   }
-  return {read: () => access(), update: access};
+  return {maxLines, maxBytes, read: () => access(), update: access};
 })();

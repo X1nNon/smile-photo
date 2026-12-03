@@ -2,6 +2,7 @@
 import json
 import os
 import re
+from hashlib import sha256
 from pathlib import Path
 from shutil import copy2, copytree
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -37,9 +38,19 @@ for _, _, entries in groups:
         raise ValueError("Коды услуг в разделе должны быть уникальны")
 DEST.mkdir(parents=True, exist_ok=True)
 copytree(ROOT / "assets", DEST / "assets", dirs_exist_ok=True)
-public_files = ("styles.css", "site.css", "app.js", "order.js", "cart-store.js", "smile-card.pdf")
+public_files = ("styles.css", "site.css", "cart.css", "app.js", "order.js", "cart-store.js", "basket-ui.js", "smile-card.pdf")
 for name in public_files:
     copy2(ROOT / name, DEST / name)
+
+
+asset_versions = {name: sha256((DEST / name).read_bytes()).hexdigest()[:12]
+                  for name in public_files if name.endswith((".css", ".js"))}
+
+
+def version_assets(html):
+    for name, version in asset_versions.items():
+        html = html.replace(name + '"', name + '?v=' + version + '"')
+    return html
 
 
 def page_html(slug, title, description, wordpress=False):
@@ -50,11 +61,12 @@ def page_html(slug, title, description, wordpress=False):
             return Markup("<?= esc_attr($catalog['%s']['%s']) ?>" % (group, key))
         return catalog[group][key]
 
-    endpoint = Markup("<?= esc_url(rest_url('smile/v2/orders')) ?>") if wordpress else ENDPOINT
+    endpoint = Markup("<?= esc_url(rest_url('smile/v3/orders')) ?>") if wordpress else ENDPOINT
     html = env.get_template(template).render(slug=slug, title=title, description=description, catalog=catalog,
-        groups=groups, orders_endpoint=endpoint, wp_build=wordpress, field=field)
+        groups=groups, orders_endpoint=endpoint, wp_build=wordpress, field=field,
+        upload_endpoint=Markup("<?= esc_url(rest_url('smile/v3/artwork')) ?>") if wordpress else "")
     if not wordpress:
-        return html
+        return version_assets(html)
     asset_url = "<?= esc_url($assets) ?>"
     html = html.replace("https://x1nnon.github.io/smile-photo/assets/", asset_url + "assets/")
     html = html.replace("https://x1nnon.github.io/smile-photo/documents.html", "?smile_page=documents")
@@ -64,7 +76,7 @@ def page_html(slug, title, description, wordpress=False):
     home = "<?= esc_url(trailingslashit(home_url())) ?>"
     html = html.replace('href="./', 'href="' + home)
     html = re.sub(r'href="(documents|prints|copies|gifts)\.html"', lambda m: 'href="' + home + '?smile_page=' + m[1] + '"', html)
-    return "<?php defined('ABSPATH') || exit; ?>\n" + html
+    return "<?php defined('ABSPATH') || exit; ?>\n" + version_assets(html)
 
 
 with ZipFile(DEST / "smile-orders.zip", "w", ZIP_DEFLATED) as plugin:

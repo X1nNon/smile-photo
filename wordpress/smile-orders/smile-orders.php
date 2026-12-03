@@ -2,19 +2,22 @@
 /**
  * Plugin Name: Заказы фотосалона Smile
  * Description: Принимает состав заказа и макет с сайта. Файлы доступны только из админки.
- * Version: 2.0.0
+ * Version: 2.1.0
  * Requires PHP: 8.0
  */
 defined('ABSPATH') || exit;
 require_once __DIR__ . '/catalog.php';
 require_once __DIR__ . '/cart-orders.php';
+require_once __DIR__ . '/artwork.php';
+register_activation_hook(__FILE__,'smile_install_artwork');
+register_deactivation_hook(__FILE__,static function () { wp_clear_scheduled_hook('smile_prune_artwork'); delete_option('smile_artwork_schema'); });
 
 function smile_order_table() {
     global $wpdb;
     return $wpdb->prefix . 'smile_orders';
 }
 
-register_activation_hook(__FILE__, function () {
+function smile_install_order_table() {
     global $wpdb;
     require_once ABSPATH . 'wp-admin/includes/upgrade.php';
     $table = smile_order_table();
@@ -26,7 +29,7 @@ register_activation_hook(__FILE__, function () {
       created datetime NOT NULL,
       sender char(64) NOT NULL,
       service varchar(160) NOT NULL,
-      details text NOT NULL,
+      details mediumtext NOT NULL,
       contact varchar(150) NOT NULL,
       note text NOT NULL,
       file_name varchar(200) NOT NULL,
@@ -36,7 +39,7 @@ register_activation_hook(__FILE__, function () {
       UNIQUE KEY ticket (ticket),
       KEY recent (sender,created)
     ) $charset;");
-});
+}
 
 function smile_order_error($message, $status = 400) {
     return new WP_Error('smile_order_error', $message, ['status' => $status]);
@@ -143,6 +146,8 @@ add_action('rest_api_init', function () {
     };
     register_rest_route('smile/v1', '/orders', ['methods'=>'POST','callback'=>'smile_order_submit','permission_callback'=>$permission]);
     register_rest_route('smile/v2', '/orders', ['methods'=>'POST','callback'=>'smile_cart_submit','permission_callback'=>$permission]);
+    register_rest_route('smile/v3', '/artwork', ['methods'=>'POST','callback'=>'smile_receive_artwork','permission_callback'=>$permission]);
+    register_rest_route('smile/v3', '/orders', ['methods'=>'POST','callback'=>'smile_cart_submit','permission_callback'=>$permission]);
 });
 
 add_action('admin_menu', function () {
@@ -204,7 +209,9 @@ add_action('admin_post_smile_delete', function () {
     if (!current_user_can('manage_options') || $_SERVER['REQUEST_METHOD'] !== 'POST') wp_die('Нет доступа.', '', 403);
     $id = absint($_POST['id'] ?? 0);
     check_admin_referer('smile_delete_' . $id);
-    $wpdb->delete(smile_order_table(), ['id' => $id], ['%d']);
+    $table=smile_order_table();
+    $ticket=$wpdb->get_var($wpdb->prepare("SELECT ticket FROM $table WHERE id=%d AND file_type='smile/album'",$id));
+    if ($wpdb->delete($table, ['id'=>$id], ['%d']) && $ticket) $wpdb->delete(smile_artwork_table(),['ticket'=>$ticket]);
     wp_safe_redirect(admin_url('admin.php?page=smile-orders'));
     exit;
 });

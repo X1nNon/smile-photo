@@ -3,8 +3,10 @@ defined('ABSPATH') || exit;
 
 function smile_cart_submit(WP_REST_Request $request) {
     global $wpdb;
+    $staged = $request->get_route() === '/smile/v3/orders';
+    $limit_items = $staged ? 60 : 20;
     $args = $request->get_body_params();
-    foreach (['ticket'=>36,'contact'=>150,'note'=>1000,'items'=>40000] as $key=>$limit) {
+    foreach (['ticket'=>36,'contact'=>150,'note'=>1000,'items'=>120000] as $key=>$limit) {
         if (!is_string($args[$key] ?? '') || smile_order_length($args[$key] ?? '') > $limit) return smile_order_error('Проверьте данные заказа.');
     }
     $ticket=$args['ticket'] ?? '';
@@ -13,7 +15,7 @@ function smile_cart_submit(WP_REST_Request $request) {
     if (!wp_is_uuid($ticket,4)) return smile_order_error('Не указан номер отправки.');
     if (!preg_match('/^\+?[0-9]{7,15}$/D',preg_replace('/[\s()\-]/','',$contact)) && !is_email($contact)) return smile_order_error('Укажите телефон или почту.');
     $input=json_decode($args['items'] ?? '',true);
-    if (!is_array($input) || !$input || count($input)>20 || array_keys($input)!==range(0,count($input)-1)) return smile_order_error('Добавьте от 1 до 20 позиций.');
+    if (!is_array($input) || !$input || count($input)>$limit_items || array_keys($input)!==range(0,count($input)-1)) return smile_order_error('Добавьте от 1 до '.$limit_items.' позиций.');
     $uploads=$request->get_file_params();
     $sum=0;
     foreach ($uploads as $key=>$upload) {
@@ -21,6 +23,15 @@ function smile_cart_submit(WP_REST_Request $request) {
         $sum+=$upload['size'];
     }
     if ($sum>16*MB_IN_BYTES) return smile_order_error('Общий размер файлов превышает 16 МБ.');
+    $parts=[];
+    if ($staged) {
+        if ($uploads) return smile_order_error('Передайте файлы отдельно перед отправкой заказа.');
+        $artwork=smile_artwork_table();
+        $records=$wpdb->get_results($wpdb->prepare("SELECT line_no,kind,file_name,digest,file_size FROM $artwork WHERE ticket=%s",$ticket));
+        if (!is_array($records)) return smile_order_error('Не удалось проверить файлы.',503);
+        $parts=array_column($records,null,'line_no');
+        if (array_sum(array_column($records,'file_size'))>200*MB_IN_BYTES) return smile_order_error('Общий размер файлов превышает 200 МБ.');
+    }
     $catalog=smile_catalog();
     $items=[]; $files=[]; $identity=[]; $available=true;
     foreach ($input as $i=>$entry) {
@@ -39,16 +50,27 @@ function smile_cart_submit(WP_REST_Request $request) {
             if (!is_array($pair) || count($pair)!==2 || !is_string($pair[0] ?? null) || !is_string($pair[1] ?? null) || smile_order_length($pair[0])>64 || smile_order_length($pair[1])>160) return smile_order_error('Проверьте параметры печати.');
             $details[]=[sanitize_text_field($pair[0]),sanitize_text_field($pair[1])];
         }
-        $upload=$uploads['artwork_'.$i] ?? null;
-        if (!is_bool($entry['attached'] ?? null) || $entry['attached'] !== (bool)$upload) return smile_order_error('Файл позиции не получен. Проверьте лимит загрузки и повторите отправку.');
-        $result=smile_order_file($upload,$kind);
-        if (is_wp_error($result)) return $result;
-        [$name,$type,$bytes]=$result;
-        $identity[]=[$kind,$id,$quantity,$details,$comment,$name,hash('sha256',$bytes)];
+        if (!is_bool($entry['attached'] ?? null)) return smile_order_error('Проверьте вложения.');
+        if ($staged) {
+            $part=$parts[$i] ?? null;
+            if ($entry['attached']!==(bool)$part || ($part && $part->kind!==$kind) || (!$part && in_array($kind,['prints','gifts'],true))) return smile_order_error('Получены не все файлы. Повторите отправку.');
+            $name=$part->file_name ?? '';
+            $file_digest=$part->digest ?? hash('sha256','');
+            unset($parts[$i]);
+        } else {
+            $upload=$uploads['artwork_'.$i] ?? null;
+            if ($entry['attached'] !== (bool)$upload) return smile_order_error('Файл позиции не получен. Проверьте лимит загрузки и повторите отправку.');
+            $result=smile_order_file($upload,$kind);
+            if (is_wp_error($result)) return $result;
+            [$name,$type,$bytes]=$result;
+            $file_digest=hash('sha256',$bytes);
+            $files[]=$name===''?null:base64_encode($bytes);
+            unset($result,$bytes);
+        }
+        $identity[]=[$kind,$id,$quantity,$details,$comment,$name,$file_digest];
         $items[]=['service'=>$service,'quantity'=>$quantity,'rows'=>$details,'note'=>$comment,'file_name'=>$name];
-        $files[]=$name===''?null:base64_encode($bytes);
-        unset($result,$bytes);
     }
+    if ($parts) return smile_order_error('Состав файлов изменился. Проверьте корзину.');
     $digest=hash('sha256',wp_json_encode([$contact,$note,$identity]));
     $existing=smile_order_receipt($ticket,$digest);
     if ($existing!==null) return $existing;
@@ -59,7 +81,7 @@ function smile_cart_submit(WP_REST_Request $request) {
     if ((int)$recent>=8) return smile_order_error('Много заказов подряд. Попробуйте позже.',429);
     $order=['ticket'=>$ticket,'digest'=>$digest,'created'=>current_time('mysql',true),'sender'=>$sender,
         'service'=>count($items)===1?$items[0]['service']:'Общий заказ','details'=>wp_json_encode(['items'=>$items],JSON_UNESCAPED_UNICODE),
-        'contact'=>$contact,'note'=>$note,'file_name'=>'','file_type'=>'smile/cart','file_data'=>wp_json_encode($files,JSON_UNESCAPED_SLASHES)];
+        'contact'=>$contact,'note'=>$note,'file_name'=>'','file_type'=>$staged?'smile/album':'smile/cart','file_data'=>$staged?'':wp_json_encode($files,JSON_UNESCAPED_SLASHES)];
     unset($files);
     $restore=$wpdb->suppress_errors(true);
     $ok=$wpdb->insert($table,$order);
@@ -86,10 +108,16 @@ add_action('admin_post_smile_cart_download',function () {
     $id=absint($_GET['id'] ?? 0); $i=absint($_GET['line'] ?? 0);
     check_admin_referer('smile_line_'.$id.'_'.$i);
     $table=smile_order_table();
-    $order=$wpdb->get_row($wpdb->prepare("SELECT details,file_data FROM $table WHERE id=%d AND file_type='smile/cart'",$id));
+    $order=$wpdb->get_row($wpdb->prepare("SELECT ticket,details,file_type FROM $table WHERE id=%d AND file_type IN ('smile/cart','smile/album')",$id));
     $item=$order?(json_decode($order->details,true)['items'][$i] ?? null):null;
     if (!$item || !$item['file_name']) wp_die('Файл не найден.','',['response'=>404]);
-    $data=json_decode($order->file_data,true)[$i] ?? null;
+    if ($order->file_type==='smile/album') {
+        $files=smile_artwork_table();
+        $data=$wpdb->get_var($wpdb->prepare("SELECT file_data FROM $files WHERE ticket=%s AND line_no=%d",$order->ticket,$i));
+    } else {
+        $legacy=$wpdb->get_var($wpdb->prepare("SELECT file_data FROM $table WHERE id=%d",$id));
+        $data=json_decode($legacy,true)[$i] ?? null;
+    }
     if (!is_string($data)) wp_die('Файл не найден.','',['response'=>404]);
     nocache_headers();
     header('X-Content-Type-Options: nosniff');header('Content-Type: application/octet-stream');

@@ -1,19 +1,19 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="page detail-page">{% include "crumb.html" %}
-  <div class="intro"><h1>Печать <em>фотографий</em></h1><p>Посмотрите, как ваш кадр будет<br class="desktop-only"> смотреться на бумаге.</p></div>
+  <div class="intro"><h1>Печать <em>фотографий</em></h1><p>Выберите фотографии, формат и тираж.</p></div>
   <div class="product-editor">
     <div class="example-panel"><div class="sample-board"><figure id="print-frame"><img id="sample-photo" src="assets/canal-1080.webp" alt="Предпросмотр фотографии на бумаге" width="1080" height="720"></figure></div>
       <div class="example-caption"><strong id="sample-size">10 × 15 см</strong><span id="sample-paper">Матовая бумага</span></div>
-      <div class="file-tools"><label class="file-pick">Примерить своё фото<input type="file" id="local-photo" accept="image/jpeg,image/png,image/webp"></label><button class="plain-button" id="reset-photo" type="button" hidden>Убрать фото</button><small>JPG, PNG или WebP. Выбранный снимок появится и в форме заказа.</small></div><p class="file-status" role="status" id="file-status"></p>
+      <div id="print-strip" class="print-strip" hidden></div><div class="file-tools"><label class="file-pick">Выбрать фотографии<input type="file" multiple id="local-photo" accept="image/jpeg,image/png,image/webp"></label><button class="plain-button" id="reset-photo" type="button" hidden>Очистить выбор</button><small>Можно выбрать несколько файлов сразу: JPG, PNG или WebP.</small></div><p class="file-status" role="status" id="file-status"></p>
     </div>
     <form class="product-form" id="order" data-kind="prints" data-title="{{field('prints','title')}}">
       <h2>Параметры печати</h2><p>{{field("prints","detail")}}</p>
       <fieldset class="size-field"><legend class="field-label">Размер отпечатка</legend><div class="size-options">{% for size in ['10 × 15','15 × 20','20 × 30'] %}<label><input type="radio" name="size" value="{{size}}" {% if loop.first %}checked{% endif %}><span>{{size}}</span></label>{% endfor %}</div></fieldset>
       <div class="input-row"><label>Бумага<select id="paper"><option>Матовая</option><option>Глянцевая</option><option>Сатиновая</option></select></label><label>Ориентация<select id="orientation"><option value="wide">Альбомная</option><option value="tall">Книжная</option></select></label></div>
-      <label class="field-label print-qty" for="quantity">Количество отпечатков</label><input id="quantity" type="number" value="1" min="1" max="9999" step="1" required>
+      <label class="field-label print-qty" for="quantity">Копий каждого снимка</label><input id="quantity" type="number" value="1" min="1" max="9999" step="1" required>
       <div class="quote-row"><span>{{field("prints","title")}}</span><strong>{{field("prints","price")}}</strong></div><p class="price-note">Точную цену для выбранного размера и тиража подскажет салон.</p>
-      {% include "ask.html" %}
+      <button class="action" type="submit" id="add-prints">Добавить в корзину</button><noscript><a href="https://vk.me/club242142069">Заказать в салоне</a></noscript>
     </form>
   </div></div>
 {% endblock %}

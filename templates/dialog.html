@@ -1,31 +1,65 @@
+{% macro icon(name) -%}<svg class="icon" aria-hidden="true"><use href="#{{name}}"/></svg>{%- endmacro %}
 <dialog id="contact" class="checkout" aria-labelledby="checkout-title">
-  <button type="button" class="dismiss" aria-label="Закрыть"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
-  <div class="checkout-head"><img src="assets/mark.svg" width="31" height="31" alt=""><span>Фотосалон Smile</span></div>
-  <h2 id="checkout-title" tabindex="-1">Ваша корзина</h2>
-  <form id="item-form" hidden>
-    <div class="order-slip"><strong id="checkout-service"></strong><dl id="checkout-details"></dl></div>
-    <label class="checkout-label" for="design-file">Файл для этой позиции <small id="file-optional"></small></label>
-    <div class="attach-box"><label class="attach-pick" for="design-file"><svg class="icon" aria-hidden="true"><use href="#file"/></svg><span id="attach-text">Выбрать файл</span><input type="file" id="design-file" aria-describedby="file-rule item-error"></label><button type="button" id="remove-file" class="plain-button" hidden>Убрать</button></div>
-    <span id="file-rule" class="checkout-help"></span>
-    <label class="checkout-label" for="item-note">Пожелания к этой позиции <small>по желанию</small></label>
-    <input id="item-note" type="text" maxlength="300" placeholder="Например, расположить рисунок по центру">
-    <p id="item-error" class="field-error" role="alert"></p>
-    <button class="action" type="submit">Добавить в корзину</button>
-  </form>
-  <div id="basket-view" hidden>
-    <p id="empty-cart" class="cart-intro">Корзина пока пуста.</p>
-    <ul id="cart-lines" class="cart-lines" aria-label="Состав заказа"></ul>
-    <a class="text-link continue-shopping" href="./#services">Продолжить выбор услуг</a>
-    <form id="checkout-form" data-endpoint="{{ orders_endpoint }}" hidden>
-      <label class="checkout-label" for="reply-to">Телефон или почта</label>
-      <input id="reply-to" type="text" maxlength="150" placeholder="+7 999 123-45-67 или имя@почта.ру" {% if orders_endpoint %}required{% endif %}>
-      <label class="checkout-label" for="order-note">Комментарий к заказу <small>по желанию</small></label>
-      <textarea id="order-note" rows="2" maxlength="1000" placeholder="Например, к какому дню нужен заказ"></textarea>
-      <p class="checkout-help mode-note">Салон проверит файлы, согласует с вами цену и только потом пришлёт ссылку на оплату.</p>
-      {% if not orders_endpoint %}<p class="checkout-help demo-note">Демонстрация. Используйте пробные файлы. Салон этот заказ не получит.</p>{% endif %}
-      <button class="action" id="checkout-submit" type="submit">{% if orders_endpoint %}Отправить заказ{% else %}Посмотреть итог заказа{% endif %}</button>
-    </form>
-    <p class="field-error" id="submit-error" role="alert"></p>
+  <div class="basket-header">
+    <span class="basket-brand"><img src="assets/mark.svg" width="29" height="29" alt="">Smile</span>
+    <h2 id="checkout-title" tabindex="-1">Ваша корзина</h2>
+    <button type="button" class="dismiss round-button" aria-label="Закрыть">{{icon('close')}}</button>
   </div>
-  <section id="receipt" hidden><p id="receipt-note"></p><ul id="receipt-lines" class="cart-lines"></ul><button type="button" class="action" id="receipt-back">Закрыть</button></section>
+  <div class="basket-body" id="basket-body">
+    <form id="item-form" class="compact-panel" hidden>
+      <div class="order-slip"><strong id="checkout-service"></strong><dl id="checkout-details"></dl></div>
+      <label class="checkout-label" for="design-file">Макет <small id="file-optional"></small></label>
+      <div class="attach-box"><label class="attach-pick" for="design-file">{{icon('file')}}<span id="attach-text">Выбрать файл</span><input type="file" id="design-file" aria-describedby="file-rule item-error"></label><button type="button" id="remove-file" class="plain-button" hidden>Убрать</button></div>
+      <div id="picked-files" class="picked-files"></div><small id="file-rule" class="checkout-help"></small>
+      <label class="checkout-label" for="item-note">Пожелания <small>по желанию</small></label>
+      <input id="item-note" type="text" maxlength="300" placeholder="Например, рисунок по центру">
+      <p id="item-error" class="field-error" role="alert"></p>
+      <button class="action" type="submit">Добавить в корзину {{icon('arrow-forward')}}</button>
+    </form>
+    <div id="basket-view" data-prints-title="{{field('prints','title')}}" hidden>
+      <p id="basket-error" class="field-error" role="alert"></p>
+      <p class="import-progress" role="status" hidden></p>
+      <div id="empty-cart" class="empty-basket">
+        <img class="empty-art" src="assets/hero-640.webp" alt="" width="640" height="480">
+        <div><h3>Какие снимки напечатать?</h3><p>Выберите фотографии. Размер и число копий можно настроить для каждого кадра.</p>
+        <button type="button" class="action choose-photos">{{icon('plus')}} Выбрать фотографии</button>
+        <a class="text-link continue-shopping" href="./#services">Посмотреть другие услуги</a></div>
+      </div>
+      <div id="cart-layout" hidden>
+        <div class="collection">
+          <div class="collection-tools"><h3>Состав заказа</h3><button type="button" class="soft-button choose-photos">{{icon('plus')}} Добавить фото</button></div>
+          <ul id="cart-lines" class="cart-lines" aria-label="Состав заказа"></ul>
+          <a class="text-link continue-shopping" href="./#services">Добавить другую услугу</a>
+        </div>
+        <aside class="order-ticket" aria-label="Итог заказа">
+          <h3>Ваш заказ</h3><dl id="cart-totals"></dl>
+          <div class="ticket-price"><strong>Стоимость</strong><span>Салон уточнит цену по файлам и тиражу. Оплата по ссылке после согласования.</span></div>
+          <button type="button" class="action checkout-next">К оформлению {{icon('arrow-forward')}}</button>
+        </aside>
+      </div>
+      <input type="file" id="cart-picker" multiple accept="image/jpeg,image/png,image/webp" hidden>
+    </div>
+    <form id="edit-print" class="compact-panel" hidden>
+      <div class="edit-preview"></div><strong class="edit-name"></strong>
+      <fieldset><legend>Размер отпечатка</legend><div class="size-options">{% for size in ['10 × 15','15 × 20','20 × 30'] %}<label><input type="radio" name="edit-size" value="{{size}} см"><span>{{size}}</span></label>{% endfor %}</div></fieldset>
+      <div class="input-row"><label>Бумага<select name="paper"><option>Матовая</option><option>Глянцевая</option><option>Сатиновая</option></select></label>
+      <label>Ориентация<select name="orientation"><option>По снимку</option><option>Альбомная</option><option>Книжная</option></select></label></div>
+      <label class="apply-all"><input type="checkbox" name="all"> Применить эти параметры ко всем фотографиям</label>
+      <p class="field-error" role="alert"></p><button type="submit" class="action">Сохранить параметры</button><button type="button" class="back-basket">Назад в корзину</button>
+    </form>
+    <form id="checkout-form" class="compact-panel" data-endpoint="{{ orders_endpoint }}" data-upload-endpoint="{{ upload_endpoint }}" hidden>
+      <button type="button" class="back-basket">{{icon('back')}} Вернуться в корзину</button>
+      <div class="order-review"><div class="mini-reel"></div><strong id="review-summary"></strong></div>
+      <label class="checkout-label" for="reply-to">Телефон или почта</label>
+      <input id="reply-to" type="text" maxlength="150" placeholder="+7 999 123-45-67 или mail@example.ru" {% if orders_endpoint %}required{% endif %}>
+      <label class="checkout-label" for="order-note">Комментарий <small>по желанию</small></label>
+      <textarea id="order-note" rows="2" maxlength="1000" placeholder="Например, к какой дате нужны отпечатки"></textarea>
+      <p class="checkout-help mode-note">Салон согласует с вами цену и срок до оплаты.</p>
+      <p class="field-error" id="submit-error" role="alert"></p>
+      <button class="action" id="checkout-submit" type="submit">{% if orders_endpoint %}Отправить заказ{% else %}Сохранить заказ{% endif %}</button>
+    </form>
+    <section id="receipt" class="compact-panel" hidden><p id="receipt-note"></p><ul id="receipt-lines" class="receipt-lines"></ul><button type="button" class="action" id="receipt-back">Готово</button></section>
+  </div>
+  <div class="mobile-order-bar" hidden><strong></strong><button type="button" class="action checkout-next">К оформлению {{icon('arrow-forward')}}</button></div>
+  <div id="cart-status" class="sr-status" role="status" aria-live="polite"></div>
 </dialog>

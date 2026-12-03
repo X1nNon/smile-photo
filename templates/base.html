@@ -5,8 +5,8 @@
   <meta property="og:title" content="{{ title }}{% if slug != 'index' %} · Smile{% endif %}"><meta property="og:description" content="{{ description }}">
   <meta property="og:image" content="https://x1nnon.github.io/smile-photo/assets/{% if slug == 'documents' %}preview.jpg{% else %}salon-share.jpg{% endif %}">
   <title>{{ title }}{% if slug != 'index' %} · Фотосалон Smile{% endif %}</title>
-  <link rel="icon" href="assets/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="site.css">
-  <script src="cart-store.js" defer></script><script src="app.js" defer></script>{% if slug in ["copies","gifts","prints"] %}<script src="order.js" defer></script>{% endif %}
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="cart.css">
+  <script src="cart-store.js" defer></script><script src="basket-ui.js" defer></script><script src="app.js" defer></script>{% if slug in ["copies","gifts","prints"] %}<script src="order.js" defer></script>{% endif %}
 </head><body class="site page-{{ slug }}">
   {% include "symbols.html" %}
   <a href="#main" class="skip">К содержанию</a>
@@ -14,9 +14,9 @@
     <a class="brand" href="./" aria-label="Фотосалон Smile, главная"><img class="brand-icon" src="assets/mark.svg" alt="" width="41" height="41"><span class="wordmark" lang="en">Smile</span><span class="brand-type">Фотосалон</span></a>
     <span class="print-address">Санкт-Петербург, пр. Славы, 30 к1</span>
     <nav class="main-nav" aria-label="Разделы сайта"><a href="./#services">Услуги</a><a href="./#prices">Цены</a><a href="./#contacts">Контакты</a></nav>
-    <button type="button" id="open-cart" class="top-chat"><span>Корзина</span><b id="cart-count">0</b></button>
+    <button type="button" id="open-cart" class="top-chat"><svg class="icon" aria-hidden="true"><use href="#bag"/></svg><span>Корзина</span><b id="cart-count">0</b></button>
   </div></header>
   <main id="main">{% block content %}{% endblock %}</main>
-  <footer class="site-footer"><div class="page footer-in"><a class="brand foot-brand" href="./" aria-label="На главную Smile"><img src="assets/mark.svg" alt="" width="27" height="27"><span class="wordmark">Smile</span></a><span>{% if wp_build %}Фотосалон на проспекте Славы{% else %}Демонстрационный сайт фотосалона{% endif %}</span>{% if wp_build %}<?php if (current_user_can('manage_options')): ?><a href="<?= esc_url(admin_url('admin.php?page=smile-orders')) ?>">Заказы Smile</a><?php endif; ?>{% endif %}<a href="./#contacts">Контакты салона</a></div></footer>
+  <footer class="site-footer"><div class="page footer-in"><a class="brand foot-brand" href="./" aria-label="На главную Smile"><img src="assets/mark.svg" alt="" width="27" height="27"><span class="wordmark">Smile</span></a><span>Фотосалон на проспекте Славы</span>{% if wp_build %}<?php if (current_user_can('manage_options')): ?><a href="<?= esc_url(admin_url('admin.php?page=smile-orders')) ?>">Заказы Smile</a><?php endif; ?>{% endif %}<a href="./#contacts">Контакты салона</a></div></footer>
   {% include "dialog.html" %}
 </body></html>
