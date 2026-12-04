@@ -2,6 +2,8 @@ const dialog = document.querySelector('#contact');
 const itemForm = document.querySelector('#item-form');
 const checkout = document.querySelector('#checkout-form');
 const basketView = document.querySelector('#basket-view');
+const minimumPrints = Number(basketView.dataset.documentMinimum);
+const minimumSet = 'от ' + minimumPrints + ' фотографий';
 const editor = document.querySelector('#edit-print');
 const receipt = document.querySelector('#receipt');
 const heading = document.querySelector('#checkout-title');
@@ -82,7 +84,7 @@ function line(item) {
       : item.rows.map(([key,value])=>key + ': ' + value).join(' · ');
     if (description) info.append(make('span',description,'service-format'));
     if (isDocument && details['Получение'] !== 'Цифровой файл') {
-      info.append(make('small',details['В одном комплекте'] ? 'В комплекте: ' + details['В одном комплекте'] : 'Число отпечатков уточнит салон','item-description'));
+      info.append(make('small','В комплекте: ' + (details['В одном комплекте'] || minimumSet),'item-description'));
     }
     if (item.file) info.append(make('small',item.file.name,'item-filename'));
   }
@@ -297,7 +299,16 @@ checkout.onsubmit=async event=>{
   try {
     const cart=await cartStore.update(b=>{
       if(!b.items.length)throw Error('Корзина пуста.');
-      if(!b.pending || b.pending.contact!==contact || b.pending.note!==note)b.pending={ticket:crypto.randomUUID(),contact,note};
+      if(!b.pending || b.pending.contact!==contact || b.pending.note!==note){
+        for (const item of b.items) {
+          if (item.kind !== 'documents') continue;
+          const details = Object.fromEntries(item.rows);
+          if (details['Получение'] !== 'Цифровой файл' && !details['В одном комплекте']) {
+            item.rows.push(['В одном комплекте',minimumSet]);
+          }
+        }
+        b.pending={ticket:crypto.randomUUID(),contact,note};
+      }
     });
     const reference=live?await sendOrder(cart):'';
     document.querySelector('#receipt-lines').replaceChildren(...cart.items.map(item=>{
@@ -331,11 +342,9 @@ if (bench) {
     const count = Number(doc.selectedOptions[0].dataset[mode]);
     let description = 'Вы получите цифровой файл без бумажных отпечатков.';
     if (mode !== 'file') {
-      description = 'Количество отпечатков в комплекте уточнит салон при согласовании заказа.';
-      if (Number.isInteger(count) && count > 0) {
-        rows.push(['В одном комплекте',pieces(count)]);
-        description = 'В одном комплекте: ' + pieces(count) + (mode === 'both' ? ' и цифровой файл.' : '.');
-      }
+      const contents = Number.isInteger(count) && count >= minimumPrints ? pieces(count) : minimumSet;
+      rows.push(['В одном комплекте',contents]);
+      description = 'В комплекте ' + contents + (mode === 'both' ? ' и цифровой файл.' : '.');
     }
     document.querySelector('#document-includes').textContent = description;
     return rows;

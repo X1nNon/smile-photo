@@ -5,7 +5,13 @@ function smile_catalog() {
     $defaults = json_decode(file_get_contents(__DIR__ . '/site/catalog.json'), true);
     $saved = get_option('smile_catalog_v2');
     if (!is_array($saved)) return $defaults;
+    $saved['document_minimum'] = $defaults['document_minimum'];
     $saved['document_sets'] = array_replace_recursive($defaults['document_sets'], $saved['document_sets'] ?? []);
+    foreach ($saved['document_sets'] as $document => $counts) {
+        foreach ($counts as $mode => $count) {
+            if ($count !== null && $count < $saved['document_minimum']) $saved['document_sets'][$document][$mode] = null;
+        }
+    }
     return $saved;
 }
 
@@ -46,12 +52,13 @@ function smile_catalog_editor() {
                 echo '</label></p>';
             }
             if ($key === 'document') {
-                echo '<h3>Отпечатков в одном комплекте</h3><p>Оставьте поле пустым, если количество нужно уточнять при заказе.</p>';
+                $minimum = (int)$catalog['document_minimum'];
+                echo '<h3>Отпечатков в одном комплекте</h3><p>Укажите точное количество или оставьте поле пустым. Тогда клиент увидит «от '.$minimum.' фотографий».</p>';
                 echo '<table class="widefat"><thead><tr><th>Документ</th><th>Отпечатки</th><th>Отпечатки + файл</th></tr></thead><tbody>';
                 foreach ($catalog['document_sets'] as $document => $counts) {
                     echo '<tr><th scope="row">'.esc_html($document).'</th>';
                     foreach (['print'=>'Отпечатки','both'=>'Отпечатки + файл'] as $mode=>$caption) {
-                        echo '<td><input class="small-text" type="number" min="1" max="999" step="1" aria-label="'.esc_attr($document.' · '.$caption).'" name="'.esc_attr('document_sets['.$document.']['.$mode.']').'" value="'.esc_attr($counts[$mode] ?? '').'"></td>';
+                        echo '<td><input class="small-text" type="number" min="'.$minimum.'" max="999" step="1" aria-label="'.esc_attr($document.' · '.$caption).'" name="'.esc_attr('document_sets['.$document.']['.$mode.']').'" value="'.esc_attr($counts[$mode] ?? '').'"></td>';
                     }
                     echo '</tr>';
                 }
@@ -104,8 +111,8 @@ add_action('admin_post_smile_save_catalog',function () {
         foreach (['print','both'] as $mode) {
             $value = $submitted[$document][$mode] ?? null;
             if ($value === null) continue;
-            if (!is_string($value) || ($value !== '' && !preg_match('/^[1-9][0-9]{0,2}$/D', $value))) {
-                wp_die('Укажите число отпечатков от 1 до 999 или оставьте поле пустым.');
+            if (!is_string($value) || ($value !== '' && (!preg_match('/^[1-9][0-9]{0,2}$/D', $value) || (int)$value < $current['document_minimum']))) {
+                wp_die('Укажите число отпечатков от '.(int)$current['document_minimum'].' до 999 или оставьте поле пустым.');
             }
             $next['document_sets'][$document][$mode] = $value === '' ? null : (int)$value;
         }

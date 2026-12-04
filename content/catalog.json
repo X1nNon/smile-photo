@@ -5,6 +5,7 @@
     "price": "400–650 ₽",
     "id": "document"
   },
+  "document_minimum": 4,
   "document_sets": {
     "Паспорт РФ": {"print": null, "both": null},
     "Загранпаспорт": {"print": null, "both": null},
