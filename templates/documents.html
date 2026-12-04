@@ -6,7 +6,7 @@
         <h1>Фото на <em>документы</em></h1>
         <p>{{field("document","detail")}}</p>
       </div>
-      <div class="workbench" data-format="both">
+      <div class="workbench" data-format="print">
         <figure class="proof">
           <div class="stage" data-sample="domestic" aria-hidden="true">
             <div class="stage-tag"><i></i> Образец снимка</div>
@@ -26,7 +26,7 @@
           </div>
           <figcaption aria-live="polite" aria-atomic="true">
             <div class="caption-main"><span class="micro">Документ</span><strong id="result-document">Паспорт РФ</strong></div>
-            <span class="format-tag" id="result-format">Отпечатки + файл</span>
+            <span class="format-tag" id="result-format">Отпечатки</span>
           </figcaption>
         </figure>
         <section class="settings" aria-label="Выбор документа и формата">
@@ -43,14 +43,15 @@
           </div>
           <fieldset><legend class="field-label">Как получить снимки?</legend>
             <div class="formats">
-              <label class="choice"><input type="radio" name="format" value="print"><span class="choice-inner"><svg class="icon" aria-hidden="true"><use href="#prints"/></svg><span>Отпечатки</span><i></i></span></label>
+              <label class="choice"><input type="radio" name="format" value="print" checked><span class="choice-inner"><svg class="icon" aria-hidden="true"><use href="#prints"/></svg><span>Отпечатки</span><i></i></span></label>
               <label class="choice"><input type="radio" name="format" value="file"><span class="choice-inner"><svg class="icon" aria-hidden="true"><use href="#file"/></svg><span>Файл</span><i></i></span></label>
-              <label class="choice"><input type="radio" name="format" value="both" checked><span class="choice-inner"><svg class="icon" aria-hidden="true"><use href="#both"/></svg><span>Оба варианта</span><i></i></span></label>
+              <label class="choice"><input type="radio" name="format" value="both"><span class="choice-inner"><svg class="icon" aria-hidden="true"><use href="#both"/></svg><span>Оба варианта</span><i></i></span></label>
             </div>
-            <p class="set-contents" id="document-includes" aria-live="polite">В комплекте от {{catalog.document_minimum}} фотографий и цифровой файл.</p>
+            <p class="set-contents" id="document-includes" aria-live="polite"></p>
           </fieldset>
-          <div class="quote-row"><span data-document-title>{{field("document","title")}}</span><strong>{{field("document","price")}}</strong></div>
-          <p class="price-note">Диапазон цен для фото на документы. Стоимость вашего заказа и срок подтвердит салон.</p>
+          <label id="pack-field" class="field-label">Отпечатков в комплекте<select id="document-pack">{% for count in catalog.tariffs.document.steps %}<option value="{{count}}">{{count}}</option>{% endfor %}</select></label>
+          <div class="quote-row"><span data-document-title>{{field("document","title")}}</span><strong id="item-price">{{field("document","price")}}</strong></div>
+          <p class="price-note" id="quote-note"></p>
           <a class="action" id="ask" href="https://vk.me/club242142069">Заказать</a>
           <a class="action print-link" href="https://x1nnon.github.io/smile-photo/documents.html">Попробовать выбор на сайте</a>
           <noscript><p>Для выбора комплекта включите JavaScript. Можно сразу задать вопрос салону во ВКонтакте.</p></noscript>

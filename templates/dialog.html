@@ -1,7 +1,7 @@
 {% macro icon(name) -%}<svg class="icon" aria-hidden="true"><use href="#{{name}}"/></svg>{%- endmacro %}
 <dialog id="contact" class="checkout" aria-labelledby="checkout-title">
   <div class="basket-header">
-    <span class="basket-brand"><img src="assets/mark.svg" width="29" height="29" alt="">Smile</span>
+    <span class="basket-brand"><img src="assets/smile-logo.png" width="29" height="29" alt="">Smile</span>
     <h2 id="checkout-title" tabindex="-1">Ваша корзина</h2>
     <button type="button" class="dismiss round-button" aria-label="Закрыть">{{icon('close')}}</button>
   </div>
@@ -39,7 +39,7 @@
         </div>
         <aside class="order-ticket" aria-label="Итог заказа">
           <h3>Ваш заказ</h3><dl id="cart-totals"></dl>
-          <div class="ticket-price"><strong>Стоимость</strong><span>Салон уточнит цену по файлам и тиражу. Оплата по ссылке после согласования.</span></div>
+          <div class="ticket-price"><strong id="basket-price"></strong><span>Салон проверит заказ и пришлёт ссылку на оплату после согласования.</span></div>
           <button type="button" class="action checkout-next">К оформлению {{icon('arrow-forward')}}</button>
         </aside>
       </div>

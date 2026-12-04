@@ -5,6 +5,16 @@ function smile_catalog() {
     $defaults = json_decode(file_get_contents(__DIR__ . '/site/catalog.json'), true);
     $saved = get_option('smile_catalog_v2');
     if (!is_array($saved)) return $defaults;
+    if (!isset($saved['tariffs'])) {
+        $saved['tariffs'] = $defaults['tariffs'];
+        if (!in_array('laminate', array_column($saved['copies'],'id'), true)) {
+            $saved['copies'][] = $defaults['copies'][1];
+        }
+        foreach ($saved['gifts'] as &$gift) {
+            if ($gift['id'] === 'shirt') $gift['detail'] = str_replace('от А6 до А3','от А5 до А3',$gift['detail']);
+        }
+        unset($gift);
+    }
     $saved['document_minimum'] = $defaults['document_minimum'];
     $saved['document_sets'] = array_replace_recursive($defaults['document_sets'], $saved['document_sets'] ?? []);
     foreach ($saved['document_sets'] as $document => $counts) {
@@ -12,7 +22,44 @@ function smile_catalog() {
             if ($count !== null && $count < $saved['document_minimum']) $saved['document_sets'][$document][$mode] = null;
         }
     }
+    foreach (['document','prints'] as $key) smile_set_price_range($saved[$key], $saved['tariffs']);
+    foreach (['copies','gifts'] as $key) {
+        foreach ($saved[$key] as &$item) smile_set_price_range($item, $saved['tariffs']);
+        unset($item);
+    }
     return $saved;
+}
+
+function smile_set_price_range(&$item, $tariffs) {
+    $table = $tariffs[$item['id']] ?? null;
+    if (!$table) return;
+    $prices = array_merge(...array_values($table['variants']));
+    $low = min($prices);
+    $high = max($prices) + array_sum($table['extras'] ?? []);
+    $item['price'] = number_format($low,0,',',' ') . ($low === $high ? '' : '–'.number_format($high,0,',',' ')) . ' ₽';
+}
+
+function smile_tariff_fields($id, $table) {
+    echo '<table class="widefat"><thead><tr><th>Вариант</th>';
+    foreach ($table['steps'] as $i=>$step) {
+        $end = ($table['steps'][$i+1] ?? 0) - 1;
+        $caption = $id === 'document' ? $step.' фото' : 'От '.$step.' шт.';
+        if (isset($table['cap'])) $caption = $step.'–'.($end > 0 ? $end : $table['cap']).' шт.';
+        echo '<th>'.esc_html($caption).'</th>';
+    }
+    echo '</tr></thead><tbody>';
+    foreach ($table['variants'] as $name=>$rates) {
+        echo '<tr><th scope="row">'.esc_html($name).'</th>';
+        foreach ($rates as $i=>$rate) {
+            $field = 'tariffs['.$id.'][variants]['.$name.']['.$i.']';
+            echo '<td><input class="small-text" type="number" required min="1" max="999999" aria-label="'.esc_attr($name.' · '.$table['steps'][$i]).'" name="'.esc_attr($field).'" value="'.(int)$rate.'"></td>';
+        }
+        echo '</tr>';
+    }
+    echo '</tbody></table>';
+    foreach ($table['extras'] ?? [] as $name=>$rate) {
+        echo '<p><label>'.esc_html($name).' (₽) <input type="number" class="small-text" required min="1" max="999999" name="'.esc_attr('tariffs['.$id.'][extras]['.$name.']').'" value="'.(int)$rate.'"></label></p>';
+    }
 }
 
 function smile_price_rows($catalog) {
@@ -45,17 +92,20 @@ function smile_catalog_editor() {
             echo '<fieldset class="card"><legend><strong>' . esc_html($row['title'] ?: 'Добавить услугу') . '</strong></legend>';
             echo '<input type="hidden" name="' . esc_attr($prefix.'[id]') . '" value="' . esc_attr($row['id']) . '">';
             foreach (['title'=>'Название','price'=>'Цена или диапазон с валютой','detail'=>'Описание'] as $field=>$caption) {
+                if ($field === 'price' && isset($catalog['tariffs'][$row['id']])) continue;
                 echo '<p><label>' . esc_html($caption) . '<br>';
                 $name=esc_attr($prefix.'['.$field.']');
                 if ($field==='detail') echo '<textarea class="large-text" name="'.$name.'" maxlength="600" rows="2">'.esc_textarea($row[$field]).'</textarea>';
                 else echo '<input class="regular-text" name="'.$name.'" maxlength="'.($field==='price'?80:150).'" value="'.esc_attr($row[$field]).'">';
                 echo '</label></p>';
             }
+            if (isset($catalog['tariffs'][$row['id']])) smile_tariff_fields($row['id'], $catalog['tariffs'][$row['id']]);
             if ($key === 'document') {
                 $minimum = (int)$catalog['document_minimum'];
                 echo '<h3>Отпечатков в одном комплекте</h3><p>Укажите точное количество или оставьте поле пустым. Тогда клиент увидит «от '.$minimum.' фотографий».</p>';
                 echo '<table class="widefat"><thead><tr><th>Документ</th><th>Отпечатки</th><th>Отпечатки + файл</th></tr></thead><tbody>';
                 foreach ($catalog['document_sets'] as $document => $counts) {
+                    if (isset($catalog['tariffs']['document']['variants'][$document])) continue;
                     echo '<tr><th scope="row">'.esc_html($document).'</th>';
                     foreach (['print'=>'Отпечатки','both'=>'Отпечатки + файл'] as $mode=>$caption) {
                         echo '<td><input class="small-text" type="number" min="'.$minimum.'" max="999" step="1" aria-label="'.esc_attr($document.' · '.$caption).'" name="'.esc_attr('document_sets['.$document.']['.$mode.']').'" value="'.esc_attr($counts[$mode] ?? '').'"></td>';
@@ -83,6 +133,8 @@ add_action('admin_post_smile_save_catalog',function () {
         wp_die('Прайс изменился в другой вкладке. Откройте его заново перед сохранением.');
     }
     $next=[];
+    $next['tariffs'] = $current['tariffs'];
+    $submitted_rates = wp_unslash($_POST['tariffs'] ?? []);
     foreach (['document','prints','copies','gifts'] as $key) {
         $multiple=in_array($key,['copies','gifts'],true);
         $rows=$raw[$key] ?? null;
@@ -96,6 +148,22 @@ add_action('admin_post_smile_save_catalog',function () {
             $title=sanitize_text_field($row['title'] ?? '');
             $detail=sanitize_textarea_field($row['detail'] ?? '');
             $price=sanitize_text_field($row['price'] ?? '');
+            if (isset($next['tariffs'][$id])) {
+                $table = &$next['tariffs'][$id];
+                $input = $submitted_rates[$id] ?? [];
+                $read_rate = static function($value) {
+                    if (!is_string($value) || !preg_match('/^[1-9][0-9]{0,5}$/D',$value)) wp_die('Проверьте цены в таблице тиражей.');
+                    return (int)$value;
+                };
+                foreach ($table['variants'] as $name=>$rates) {
+                    foreach ($rates as $i=>$unused) $table['variants'][$name][$i] = $read_rate($input['variants'][$name][$i] ?? null);
+                }
+                foreach ($table['extras'] ?? [] as $name=>$unused) $table['extras'][$name] = $read_rate($input['extras'][$name] ?? null);
+                unset($table);
+                $range = ['id'=>$id];
+                smile_set_price_range($range, $next['tariffs']);
+                $price = $range['price'];
+            }
             if ($multiple && !$id && $title==='' && $detail==='' && $price==='') continue;
             if ($title==='' || $price==='' || $detail==='' || smile_order_length($title)>150 || smile_order_length($detail)>600 || smile_order_length($price)>80) wp_die('Заполните название, цену и описание. Вернитесь назад, чтобы внести исправления.');
             if ($id && !in_array($id,$known,true)) wp_die('Прайс изменился. Обновите страницу.');

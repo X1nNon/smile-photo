@@ -26,11 +26,18 @@ function view(panel,title) {
   heading.focus({preventScroll:true});
 }
 function showBadge(cart) {
+  currentCart = cart;
+  window.dispatchEvent(new Event('smile-cart-updated'));
   document.querySelector('#cart-count').textContent = cart.items.length;
   cartButton.setAttribute('aria-label','Корзина: '+positions(cart.items.length));
 }
 function announceCart(message) { document.querySelector('#cart-status').textContent = message; }
 function cartError(message) { document.querySelector('#basket-error').textContent = message; }
+function lineEstimate(price,item) {
+  if (!price) return confirmPrice;
+  const unit = item.kind === 'documents' ? 'компл.' : 'шт.';
+  return rubles(price.total) + ' · ' + rubles(price.unit) + ' / ' + unit;
+}
 function orderTotals(cart) {
   const groups = new Map();
   for (const item of cart.items) {
@@ -45,9 +52,13 @@ function totals(cart) {
   currentCart = cart; showBadge(cart);
   const rows = orderTotals(cart);
   document.querySelector('#cart-totals').replaceChildren(...rows.flatMap(([label,value])=>[make('dt',label),make('dd',value)]));
-  mobileBar.querySelector('strong').textContent = rows.length <= 2 ? rows.map(row=>row[1]).join(' + ') : positions(cart.items.length);
+  const prices = priceOrder(cart.items);
+  const estimate = estimateLabel(prices);
+  document.querySelector('#basket-price').textContent = estimate;
+  mobileBar.querySelector('strong').textContent = estimate;
+  return prices;
 }
-function line(item) {
+function line(item,price) {
   const isPrint = item.kind === 'prints';
   const isDocument = item.kind === 'documents';
   const details = Object.fromEntries(item.rows);
@@ -88,6 +99,7 @@ function line(item) {
     }
     if (item.file) info.append(make('small',item.file.name,'item-filename'));
   }
+  info.append(make('small',lineEstimate(price,item),'line-price'));
   if (item.note) info.append(make('small',item.note,'item-description'));
   const strip=make('div','','card-bottom'), stepper=make('div','','stepper');
   const unit = quantityUnit(item).label;
@@ -107,7 +119,12 @@ function line(item) {
         if (entry) entry.quantity=value;
         b.pending=null;
       });
-      item.quantity=value; totals(updated);
+      item.quantity=value;
+      const prices=totals(updated);
+      updated.items.forEach((entry,i)=>{
+        const amount=document.querySelector('[data-item-id="'+CSS.escape(entry.id)+'"] .line-price');
+        if (amount) amount.textContent=lineEstimate(prices[i],entry);
+      });
     } catch {input.value=item.quantity;reflect(item.quantity);cartError('Не удалось сохранить тираж.');}
   }
   less.onclick=()=>setQuantity(Number(input.value)-1);more.onclick=()=>setQuantity(Number(input.value)+1);
@@ -126,7 +143,7 @@ function returnToPhoto(id) {
   }
 }
 function renderBasket(cart) {
-  totals(cart);cartError('');
+  const prices = new Map(totals(cart).map((price,i)=>[cart.items[i].id,price]));cartError('');
   document.querySelector('#empty-cart').hidden = cart.items.length>0;
   document.querySelector('#cart-layout').hidden = !cart.items.length;
   mobileBar.hidden = basketView.hidden || !cart.items.length;
@@ -135,7 +152,7 @@ function renderBasket(cart) {
     const items = cart.items.filter(item => (item.kind === 'prints') === isPhoto);
     group.hidden = !items.length;
     group.querySelector('.group-count').textContent = isPhoto ? photos(items.length) : positions(items.length);
-    group.querySelector('ul').replaceChildren(...items.map(line));
+    group.querySelector('ul').replaceChildren(...items.map(item=>line(item,prices.get(item.id))));
   }
   if (cart.pending && !replyTo.value && !orderNote.value) {
     replyTo.value=cart.pending.contact;orderNote.value=cart.pending.note;
@@ -233,7 +250,7 @@ for(const button of document.querySelectorAll('.checkout-next')) button.onclick=
   try {
     const cart=await cartStore.read();if(!cart.items.length)return openBasket();
     document.querySelector('.mini-reel').replaceChildren(...cart.items.slice(0,4).map(x=>artwork(x,'reel-frame')));
-    document.querySelector('#review-summary').textContent=orderTotals(cart).map(([label,value])=>label+' · '+value).join('\n');
+    document.querySelector('#review-summary').textContent=orderTotals(cart).map(([label,value])=>label+' · '+value).concat(estimateLabel(priceOrder(cart.items))).join('\n');
     document.querySelector('#submit-error').textContent='';view(checkout,'Оформление заказа');
   } catch {cartError('Не удалось открыть заказ.');}
 };
@@ -264,7 +281,7 @@ async function postOrder(url,body) {
 let uploadProgress = {ticket:null, next:0};
 async function sendOrder(cart) {
   const data=new FormData(),uploadURL=checkout.dataset.uploadEndpoint;
-  for(const [k,v] of Object.entries(cart.pending))data.set(k,v);
+  for(const key of ['ticket','contact','note'])data.set(key,cart.pending[key]);
   if (uploadProgress.ticket !== cart.pending.ticket) uploadProgress={ticket:cart.pending.ticket,next:0};
   const files=cart.items.filter(x=>x.file).length;
   let uploaded=0;
@@ -280,7 +297,7 @@ async function sendOrder(cart) {
       uploadProgress.next=i+1;
     } else data.set('artwork_'+i,item.file,item.file.name);
   }
-  data.set('items',JSON.stringify(cart.items.map(({kind,serviceId,quantity,rows,note,file})=>({kind,serviceId,quantity,rows,note,attached:Boolean(file)}))));
+  data.set('items',JSON.stringify(cart.items.map(({kind,serviceId,quantity,rows,note,file},i)=>({kind,serviceId,quantity,rows:cart.pending.quotes ? [...rows,['Расчёт на сайте',cart.pending.quotes[i]]] : rows,note,attached:Boolean(file)}))));
   submitOrder.textContent='Отправляем заказ…';
   let result;
   try { result=await postOrder(checkout.dataset.endpoint,data); }
@@ -307,7 +324,8 @@ checkout.onsubmit=async event=>{
             item.rows.push(['В одном комплекте',minimumSet]);
           }
         }
-        b.pending={ticket:crypto.randomUUID(),contact,note};
+        const quotes=priceOrder(b.items).map(price=>price ? rubles(price.total)+' ('+rubles(price.unit)+' за единицу)' : confirmPrice);
+        b.pending={ticket:crypto.randomUUID(),contact,note,quotes};
       }
     });
     const reference=live?await sendOrder(cart):'';
@@ -337,18 +355,21 @@ if (bench) {
   function updateCard() {
     const mode = bench.querySelector('input[name="format"]:checked').value;
     bench.dataset.format = mode;
-    const sample = documentSamples.get(doc.value);
-    if (sample && stage.dataset.sample !== sample.key) {
+    const sample = documentSamples.get(doc.value) || {key:'generic',portrait:'portrait.webp',legend:'Фотосалон Smile',title:doc.value};
+    if (stage.dataset.sample !== sample.key || sample.key === 'generic') {
       stage.dataset.sample = sample.key;
       for (const img of stage.querySelectorAll('.sample-portrait img,.digital img')) img.src = sampleAssets + sample.portrait;
       stage.querySelector('.cover-legend').textContent = sample.legend;
       stage.querySelector('.cover-name').textContent = sample.title;
-      stage.querySelector('.cover-emblem use').setAttribute('href','#cover-' + sample.key);
+      stage.querySelector('.cover-emblem use').setAttribute('href','#cover-' + (sample.key === 'generic' ? 'student' : sample.key));
     }
     document.querySelector('#result-document').textContent = doc.value;
     document.querySelector('#result-format').textContent = formats[mode];
     const rows = [['Документ',doc.value],['Получение',formats[mode]]];
-    const count = Number(doc.selectedOptions[0].dataset[mode]);
+    const pack = document.querySelector('#document-pack');
+    const hasPacks = Object.hasOwn(tariffBook.document.variants, doc.value);
+    document.querySelector('#pack-field').hidden = mode === 'file' || !hasPacks;
+    const count = hasPacks ? Number(pack.value) : Number(doc.selectedOptions[0].dataset[mode]);
     let description = 'Вы получите цифровой файл без бумажных отпечатков.';
     if (mode !== 'file') {
       const contents = Number.isInteger(count) && count >= minimumPrints ? pieces(count) : minimumSet;
@@ -356,6 +377,10 @@ if (bench) {
       description = 'В комплекте ' + contents + (mode === 'both' ? ' и цифровой файл.' : '.');
     }
     document.querySelector('#document-includes').textContent = description;
+    const price = priceOrder([{serviceId:'document',quantity:1,rows}])[0];
+    document.querySelector('#item-price').textContent = price ? rubles(price.unit) : confirmPrice;
+    document.querySelector('#quote-note').textContent = price ? 'За один комплект.' :
+      (mode === 'both' && hasPacks ? 'Отпечатки '+rubles(tariffBook.document.variants[doc.value][tariffBook.document.steps.indexOf(count)])+'. Доплату за файл уточнит салон.' : 'Стоимость согласует салон.');
     return rows;
   }
   bench.addEventListener('change', updateCard);

@@ -32,13 +32,22 @@ groups = [
 ]
 for _, _, entries in groups:
     for entry in entries:
+        tariff = catalog["tariffs"].get(entry["id"])
+        if tariff:
+            prices = [price for rates in tariff["variants"].values() for price in rates]
+            for rates in tariff["variants"].values():
+                if len(rates) != len(tariff["steps"]) or any(type(rate) is not int or rate < 1 for rate in rates):
+                    raise ValueError("Проверьте тарифы услуги " + entry["id"])
+            low, high = min(prices), max(prices) + sum(tariff.get("extras", {}).values())
+            bounds = [low] if low == high else [low, high]
+            entry["price"] = "–".join(f"{value:,}".replace(",", " ") for value in bounds) + " ₽"
         if not all(isinstance(entry.get(key), str) and entry[key].strip() for key in ("id", "title", "detail", "price")):
             raise ValueError("Заполните код, название, описание и цену каждой услуги")
     if len({entry["id"] for entry in entries}) != len(entries):
         raise ValueError("Коды услуг в разделе должны быть уникальны")
 DEST.mkdir(parents=True, exist_ok=True)
 copytree(ROOT / "assets", DEST / "assets", dirs_exist_ok=True)
-public_files = ("styles.css", "site.css", "cart.css", "app.js", "order.js", "cart-store.js", "basket-ui.js", "smile-card.pdf")
+public_files = ("styles.css", "site.css", "cart.css", "app.js", "pricing.js", "order.js", "cart-store.js", "basket-ui.js", "smile-card.pdf")
 for name in public_files:
     copy2(ROOT / name, DEST / name)
 
@@ -87,7 +96,7 @@ with ZipFile(DEST / "smile-orders.zip", "w", ZIP_DEFLATED) as plugin:
     for asset in sorted((ROOT / "assets").rglob("*")):
         if asset.is_file():
             plugin.write(asset, "smile-orders/site/" + asset.relative_to(ROOT).as_posix())
-    plugin.write(ROOT / "content/catalog.json", "smile-orders/site/catalog.json")
+    plugin.writestr("smile-orders/site/catalog.json", json.dumps(catalog, ensure_ascii=False))
     for slug, title, description in PAGES:
         (DEST / (slug + ".html")).write_text(page_html(slug, title, description), encoding="utf-8")
         plugin.writestr("smile-orders/site/" + slug + ".php", page_html(slug, title, description, True))
