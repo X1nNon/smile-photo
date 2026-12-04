@@ -3,7 +3,10 @@
 <div class="page detail-page">{% include "crumb.html" %}
   <div class="intro"><h1>Печать <em>фотографий</em></h1><p>Выберите фотографии, формат и тираж.</p></div>
   <div class="product-editor">
-    <div class="example-panel"><div class="sample-board"><figure id="print-frame"><img id="sample-photo" src="assets/canal-1080.webp" alt="Предпросмотр фотографии на бумаге" width="1080" height="720"></figure></div>
+    <div class="example-panel"><div class="sample-board"><figure id="print-frame">
+      <img id="sample-photo" src="assets/canal-1080.webp" alt="Предпросмотр фотографии на бумаге" width="1080" height="720">
+      <span class="print-measure measure-x" aria-hidden="true">15 см</span><span class="print-measure measure-y" aria-hidden="true">10 см</span>
+    </figure></div>
       <div class="example-caption"><strong id="sample-size">10 × 15 см</strong><span id="sample-paper">Матовая бумага</span></div>
       <div id="print-strip" class="print-strip" hidden></div><div class="file-tools"><label class="file-pick">Выбрать фотографии<input type="file" multiple id="local-photo" accept="image/jpeg,image/png,image/webp"></label><button class="plain-button" id="reset-photo" type="button" hidden>Очистить выбор</button><small>Можно выбрать несколько файлов сразу: JPG, PNG или WebP.</small></div><p class="file-status" role="status" id="file-status"></p>
     </div>

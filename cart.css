@@ -128,8 +128,6 @@ body:has(.checkout[open]) { overflow:hidden; }
 .reel-frame>span {display:none;}
 .service-card .line-art.service-sample { padding:0; }
 .service-sample:is(.line-art,.reel-frame) img { width:100%;height:100%;object-fit:cover;border:0;box-shadow:none; }
-.service-sample.sample-mug img { object-position:0 0;transform-origin:0 0;transform:scale(1.85); }
-.service-sample.sample-shirt img { object-position:100% 100%;transform-origin:88% 66%;transform:scale(1.25); }
 .service-card .line-art.copy-art,.reel-frame.copy-art { background:#c7cfd0; }
 .mini-reel .reel-frame {margin-left:-5px;}
 .receipt-lines {list-style:none;padding:0;margin:8px 0;}

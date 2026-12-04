@@ -6,10 +6,10 @@ function updatePrintPreview() {
   const dimensions = size(), frame=document.querySelector('#print-frame');
   const [short,long] = dimensions.split(' × ').map(Number);
   const tall=document.querySelector('#orientation').value==='tall';
-  const ratio=tall?short/long:long/short;
-  frame.style.aspectRatio=String(ratio);
-  const scale=(tall?0.7:1)*({10:55,15:65,20:77}[short]);
-  frame.style.width='min('+scale+'%, '+88*ratio+'cqh)';
+  const [width,height]=tall?[short,long]:[long,short];
+  frame.style.setProperty('--print-ratio',width/height);
+  frame.querySelector('.measure-x').textContent=width+' см';
+  frame.querySelector('.measure-y').textContent=height+' см';
   document.querySelector('#sample-size').textContent=dimensions+' см';
   document.querySelector('#sample-paper').textContent=document.querySelector('#paper').value+' бумага';
 }
@@ -18,6 +18,13 @@ function updateService(){
   for(const group of order.querySelectorAll('[data-for-service]'))group.hidden=group.dataset.forService!==option.dataset.id;
   document.querySelector('#item-detail').textContent=option.dataset.detail;
   document.querySelector('#item-price').textContent=option.dataset.price;
+  if (order.dataset.kind === 'gifts') {
+    const sample=giftSamples.get(option.dataset.id) || giftCollection;
+    const picture=document.querySelector('.gift-example');
+    picture.src=sampleAssets+sample.image;
+    picture.alt=sample.alt;
+    document.querySelector('#gift-caption').textContent=sample.caption;
+  }
 }
 if(product){
   const index=new URLSearchParams(location.search).get('service');
@@ -39,7 +46,7 @@ if(order.dataset.kind==='prints'){
   function preview(entry) {
     active=entry;
     if(previewURL)URL.revokeObjectURL(previewURL);
-    previewURL=entry ? URL.createObjectURL(entry.thumb || entry.file) : null;
+    previewURL=entry ? URL.createObjectURL(entry.file) : null;
     photo.src=previewURL || original;
     photo.alt=entry ? 'Предпросмотр: '+entry.file.name : 'Предпросмотр фотографии на бумаге';
     Array.from(strip.children).forEach((node,i)=>node.querySelector('.pick-thumb').setAttribute('aria-pressed',String(entries[i]===entry)));

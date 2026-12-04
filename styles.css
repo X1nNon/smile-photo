@@ -74,12 +74,12 @@ h1 em,h2 em { font-family:Literata,Georgia,serif; font-weight:450; letter-spacin
 .file-chip { top:14px; right:14px; display:flex; gap:6px; align-items:center; border:1px solid #fffdfa; background:#fff9e9; padding:4px 9px; border-radius:5px; color:#2b312e; font-size:.78rem; font-weight:700; }
 .file-chip .icon { width:1.1em; height:1.1em; }
 .digital { z-index:2; width:41%; left:6%; top:3%; overflow:hidden; border:4px solid #303b49; border-radius:10px; background:#303b49; color:white; opacity:0; transform:translateY(12px) scale(.96); box-shadow:5px 12px 22px #493e3256; }
-.digital > img { display:block; width:100%; aspect-ratio:4/5; object-fit:cover; }
+.digital > img { display:block; width:100%; height:auto; }
 .file-top { height:16px; display:flex; gap:4px; align-items:center; padding-left:5px; }
 .file-top i { width:4px; height:4px; background:#d5dadb; border-radius:50%; }
 .digital span { display:flex; gap:5px; align-items:center; justify-content:center; padding:5px 0; font-size:clamp(.65rem,2.3cqw,.9rem); }
 .digital .icon { width:1.1em; height:1.1em; }
-[data-format="file"] .digital { opacity:1; transform:rotate(-4deg); }
+[data-format="file"] .digital { opacity:1; transform:none; }
 [data-format="file"] .print-sheet { opacity:0; transform:rotate(-16deg) translate(-16%,5%); }
 [data-format="file"] .file-chip,[data-format="print"] .file-chip { opacity:0; transform:rotate(7deg) translateY(12px); }
 [data-format="print"] .print-sheet { transform:rotate(-7deg) translateX(5%); }

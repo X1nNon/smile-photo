@@ -4,7 +4,7 @@
   <div class="intro">{% if slug=='gifts' %}<h1>Печать на <em>сувенирах</em></h1><p>Своя фотография или рисунок<br class="desktop-only"> на кружке и футболке.</p>{% else %}<h1>Копии <em>и сканы</em></h1><p>Бумажные документы, электронные<br class="desktop-only"> копии и брошюровка на Славы.</p>{% endif %}</div>
   <div class="product-editor">
     <div class="example-panel service-example">
-      {% if slug=='gifts' %}<img width="1080" height="810" class="gift-example" src="assets/gifts-1080.webp" alt="Пример печати рисунка с петербургским пейзажем на кружке и футболке"><div class="example-caption"><strong>Пример принта</strong><span>Керамика и ткань</span></div>
+      {% if slug=='gifts' %}<img width="1080" height="810" class="gift-example" src="assets/mug.webp" alt="Белая кружка с принтом Петербурга на закате"><div class="example-caption"><strong id="gift-caption">Принт на кружке</strong></div>
       {% else %}<div class="stationery" aria-hidden="true"><div class="background-sheet"></div><div class="report"><div class="spiral"></div><span class="report-name">Smile</span><div class="ruler"></div><span class="report-mark">A4</span></div><div class="orange-tab"></div></div><div class="example-caption"><strong>Копицентр Smile</strong><span>пр. Славы, 30 к1</span></div>{% endif %}
     </div>
     <form class="product-form" id="order" data-kind="{{slug}}">

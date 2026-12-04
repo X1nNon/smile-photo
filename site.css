@@ -60,6 +60,10 @@
 .visit h2 em { color:#96501b; }
 .visit h2+p { margin:15px 0 23px; color:#525952; }
 .visit-actions a { font-weight:660; }
+.visit-actions { margin-bottom:18px; }
+.visit-map { min-width:0; }
+.visit-map iframe { display:block;width:100%;height:clamp(290px,38vw,460px);border:1px solid var(--line);border-radius:12px;background:var(--paper); }
+.visit-map>a { display:inline-block;margin-top:8px;font-size:.88rem;font-weight:650; }
 .visit address { font-style:normal; display:grid; }
 .visit address div { display:grid; grid-template-columns:.75fr 1fr; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid #c4c5b9; }
 .visit address span { color:#515950; font-size:.9rem; }
@@ -77,9 +81,13 @@
 .example-caption strong { font-size:1.12rem; letter-spacing:-.025em; }
 .example-caption span { font-size:.88rem; color:var(--muted); }
 .sample-board,.stationery { position:relative; display:grid; place-items:center; height:clamp(290px,30vw,410px); overflow:hidden; border-radius:6px; }
-.sample-board { container-type:size; background:linear-gradient(135deg,#dce1dc,#a5b5ad); }
-#print-frame { display:block; width:55%; max-height:94%; aspect-ratio:1.5; padding:1.4%; background:#fffcf4; box-shadow:1px 2px 3px #31403944,6px 12px 18px #33443a45; transform:rotate(-4deg); }
-#print-frame img { display:block; width:100%; height:100%; object-fit:cover; }
+.sample-board { container-type:size; }
+#print-frame { --print-ratio:1.5; position:relative; display:grid; grid-template:minmax(0,1fr)/minmax(0,1fr); width:min(82cqw,calc(78cqh * var(--print-ratio))); aspect-ratio:var(--print-ratio); background:#fff; padding:3px; box-shadow:0 0 0 1px #25271c25,0 3px 9px #1719121a; }
+#print-frame img { display:block; width:100%; height:100%; min-height:0; object-fit:contain; }
+.print-measure { position:absolute; display:flex; align-items:center; gap:7px; color:var(--muted); font-size:.72rem; font-variant-numeric:tabular-nums; line-height:1; white-space:nowrap; }
+.measure-x { top:calc(100% + 8px); left:0; width:100%; }
+.measure-y { right:calc(100% + 8px); top:0; height:100%; writing-mode:vertical-rl; transform:rotate(180deg); }
+.print-measure::before,.print-measure::after { content:""; flex:1; border-block-start:1px solid var(--line); }
 .file-tools { justify-content:flex-start; flex-wrap:wrap; gap:4px 15px; margin-top:12px; }
 .file-tools small { flex-basis:100%; color:var(--muted); font-size:.78rem; }
 .file-pick,.plain-button { cursor:pointer; font-size:.92rem; color:var(--ink); font-weight:650; }
@@ -105,7 +113,7 @@
 .input-row select { margin-top:5px; }
 .product-form .action { border:0; cursor:pointer; font:inherit; font-weight:700; }
 .service-example { display:flex; flex-direction:column; }
-.gift-example { min-height:0; width:100%; height:clamp(270px,31vw,420px); flex:auto; object-fit:cover; border-radius:6px; }
+.gift-example { display:block; width:100%; height:auto; aspect-ratio:4/3; flex:none; object-fit:contain; border-radius:6px; }
 .stationery { flex:auto; background:linear-gradient(135deg,#d0dbe0,#adbdc1); }
 .background-sheet,.report,.orange-tab { position:absolute; }
 .background-sheet { width:41%; height:75%; background:#344758; rotate:-16deg; left:25%; box-shadow:3px 7px 12px #24343c55; }
@@ -139,7 +147,7 @@
   .footer-in { flex-wrap:wrap; gap:6px 12px; justify-content:flex-start; } .footer-in>a:last-child { margin-left:auto; }
   .crumb { margin-top:15px; } .detail-page .intro { padding:15px 0 22px; } .detail-page h1 { font-size:clamp(2.35rem,9.5vw,3.4rem); }
   .example-panel { padding:10px; } .product-form { border-left:0; border-top:1px solid var(--line); padding:22px 16px; }
-  .sample-board,.stationery,.gift-example { height:clamp(205px,60vw,310px); } .visit address div { grid-template-columns:.85fr 1.15fr; gap:8px; }
+  .sample-board,.stationery { height:clamp(205px,60vw,310px); } .visit address div { grid-template-columns:.85fr 1.15fr; gap:8px; }
 }
 @media(max-width:400px) { .hero-actions,.visit-actions { gap:12px; } .hero .action,.visit .action { padding-inline:15px; } .footer-in>a:last-child { margin-left:0; }
   .input-row select { padding-inline:5px; } .visit address div { grid-template-columns:1fr; } .wordmark { font-size:1.95rem; } }

@@ -30,6 +30,11 @@ const digitalFiles = n => plural(n,'файл','файла','файлов');
 const photos = n => plural(n,'фотография','фотографии','фотографий');
 const positions = n => plural(n,'позиция','позиции','позиций');
 const sampleAssets = document.querySelector('#basket-view').dataset.assets;
+const giftSamples = new Map([
+  ['mug', {image:'mug.webp',caption:'Принт на кружке',alt:'Белая кружка с принтом Петербурга на закате'}],
+  ['shirt', {image:'shirt.webp',caption:'Принт на футболке',alt:'Белая футболка с принтом Петербурга на закате'}],
+]);
+const giftCollection = {image:'gifts-1080.webp',caption:'Пример принта',alt:'Петербургский пейзаж на сувенирах Smile'};
 const documentSamples = new Map([
   ['Паспорт РФ', {key:'domestic', portrait:'portrait.webp', legend:'Российская Федерация', title:'Паспорт'}],
   ['Загранпаспорт', {key:'international', portrait:'documents/international.webp', legend:'Российская Федерация', title:'Загранпаспорт'}],
@@ -92,8 +97,7 @@ function artwork(item, className = 'line-art') {
       const name = Object.fromEntries(item.rows)['Документ'];
       img.src = sampleAssets + (documentSamples.get(name)?.portrait || 'portrait.webp');
     } else {
-      img.src = sampleAssets + 'gifts-640.webp';
-      if (item.serviceId === 'mug' || item.serviceId === 'shirt') frame.classList.add('sample-' + item.serviceId);
+      img.src = sampleAssets + (giftSamples.get(item.serviceId) || giftCollection).image;
     }
     frame.append(img);
     return frame;
