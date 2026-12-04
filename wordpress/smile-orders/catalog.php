@@ -15,6 +15,7 @@ function smile_catalog() {
         }
         unset($gift);
     }
+    $saved['tariffs']['document']['variants'] += $defaults['tariffs']['document']['variants'];
     $saved['document_minimum'] = $defaults['document_minimum'];
     $saved['document_sets'] = array_replace_recursive($defaults['document_sets'], $saved['document_sets'] ?? []);
     foreach ($saved['document_sets'] as $document => $counts) {
@@ -50,7 +51,12 @@ function smile_tariff_fields($id, $table) {
     echo '</tr></thead><tbody>';
     foreach ($table['variants'] as $name=>$rates) {
         echo '<tr><th scope="row">'.esc_html($name).'</th>';
-        foreach ($rates as $i=>$rate) {
+        foreach ($table['steps'] as $i=>$step) {
+            if (!isset($rates[$i])) {
+                echo '<td>Нет комплекта</td>';
+                continue;
+            }
+            $rate = $rates[$i];
             $field = 'tariffs['.$id.'][variants]['.$name.']['.$i.']';
             echo '<td><input class="small-text" type="number" required min="1" max="999999" aria-label="'.esc_attr($name.' · '.$table['steps'][$i]).'" name="'.esc_attr($field).'" value="'.(int)$rate.'"></td>';
         }
@@ -100,7 +106,7 @@ function smile_catalog_editor() {
                 echo '</label></p>';
             }
             if (isset($catalog['tariffs'][$row['id']])) smile_tariff_fields($row['id'], $catalog['tariffs'][$row['id']]);
-            if ($key === 'document') {
+            if ($key === 'document' && array_diff_key($catalog['document_sets'], $catalog['tariffs']['document']['variants'])) {
                 $minimum = (int)$catalog['document_minimum'];
                 echo '<h3>Отпечатков в одном комплекте</h3><p>Укажите точное количество или оставьте поле пустым. Тогда клиент увидит «от '.$minimum.' фотографий».</p>';
                 echo '<table class="widefat"><thead><tr><th>Документ</th><th>Отпечатки</th><th>Отпечатки + файл</th></tr></thead><tbody>';

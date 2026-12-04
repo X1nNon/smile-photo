@@ -36,7 +36,9 @@ for _, _, entries in groups:
         if tariff:
             prices = [price for rates in tariff["variants"].values() for price in rates]
             for rates in tariff["variants"].values():
-                if len(rates) != len(tariff["steps"]) or any(type(rate) is not int or rate < 1 for rate in rates):
+                step_count = len(tariff["steps"])
+                valid_count = 0 < len(rates) <= step_count if entry["id"] == "document" else len(rates) == step_count
+                if not valid_count or any(type(rate) is not int or rate < 1 for rate in rates):
                     raise ValueError("Проверьте тарифы услуги " + entry["id"])
             low, high = min(prices), max(prices) + sum(tariff.get("extras", {}).values())
             bounds = [low] if low == high else [low, high]

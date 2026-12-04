@@ -367,9 +367,11 @@ if (bench) {
     document.querySelector('#result-format').textContent = formats[mode];
     const rows = [['Документ',doc.value],['Получение',formats[mode]]];
     const pack = document.querySelector('#document-pack');
-    const hasPacks = Object.hasOwn(tariffBook.document.variants, doc.value);
-    document.querySelector('#pack-field').hidden = mode === 'file' || !hasPacks;
-    const count = hasPacks ? Number(pack.value) : Number(doc.selectedOptions[0].dataset[mode]);
+    const rates = tariffBook.document.variants[doc.value] || [];
+    for (const option of pack.options) option.disabled = option.index >= rates.length;
+    if (rates.length && pack.selectedOptions[0]?.disabled) pack.selectedIndex = 0;
+    document.querySelector('#pack-field').hidden = mode === 'file' || rates.length < 2;
+    const count = rates.length ? Number(pack.value) : Number(doc.selectedOptions[0].dataset[mode]);
     let description = 'Вы получите цифровой файл без бумажных отпечатков.';
     if (mode !== 'file') {
       const contents = Number.isInteger(count) && count >= minimumPrints ? pieces(count) : minimumSet;
@@ -380,7 +382,7 @@ if (bench) {
     const price = priceOrder([{serviceId:'document',quantity:1,rows}])[0];
     document.querySelector('#item-price').textContent = price ? rubles(price.unit) : confirmPrice;
     document.querySelector('#quote-note').textContent = price ? 'За один комплект.' :
-      (mode === 'both' && hasPacks ? 'Отпечатки '+rubles(tariffBook.document.variants[doc.value][tariffBook.document.steps.indexOf(count)])+'. Доплату за файл уточнит салон.' : 'Стоимость согласует салон.');
+      (mode === 'both' && rates.length ? 'Отпечатки '+rubles(rates[pack.selectedIndex])+'. Доплату за файл уточнит салон.' : 'Стоимость согласует салон.');
     return rows;
   }
   bench.addEventListener('change', updateCard);

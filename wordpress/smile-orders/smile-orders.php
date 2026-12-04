@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Заказы фотосалона Smile
  * Description: Принимает состав заказа и макет с сайта. Файлы доступны только из админки.
- * Version: 2.4.0
+ * Version: 2.4.1
  * Requires PHP: 8.0
  */
 defined('ABSPATH') || exit;
