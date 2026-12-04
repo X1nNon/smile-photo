@@ -332,10 +332,19 @@ window.addEventListener('pageshow',()=>cartStore.read().then(cart=>{
 const bench = document.querySelector('.workbench');
 if (bench) {
   const doc = document.querySelector('#doc');
+  const stage = bench.querySelector('.stage');
   const formats = {print:'Отпечатки', file:'Цифровой файл', both:'Отпечатки + файл'};
   function updateCard() {
     const mode = bench.querySelector('input[name="format"]:checked').value;
     bench.dataset.format = mode;
+    const sample = documentSamples.get(doc.value);
+    if (sample && stage.dataset.sample !== sample.key) {
+      stage.dataset.sample = sample.key;
+      for (const img of stage.querySelectorAll('.sample-portrait img,.digital img')) img.src = sampleAssets + sample.portrait;
+      stage.querySelector('.cover-legend').textContent = sample.legend;
+      stage.querySelector('.cover-name').textContent = sample.title;
+      stage.querySelector('.cover-emblem use').setAttribute('href','#cover-' + sample.key);
+    }
     document.querySelector('#result-document').textContent = doc.value;
     document.querySelector('#result-format').textContent = formats[mode];
     const rows = [['Документ',doc.value],['Получение',formats[mode]]];

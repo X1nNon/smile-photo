@@ -16,7 +16,7 @@
       <p id="item-error" class="field-error" role="alert"></p>
       <button class="action" type="submit">Добавить в корзину {{icon('arrow-forward')}}</button>
     </form>
-    <div id="basket-view" data-document-minimum="{{catalog.document_minimum}}" hidden>
+    <div id="basket-view" data-document-minimum="{{catalog.document_minimum}}" data-assets="assets/" hidden>
       <p id="basket-error" class="field-error" role="alert"></p>
       <div id="empty-cart" class="empty-basket">
         <img class="empty-art" src="assets/hero-640.webp" alt="" width="640" height="480">
@@ -35,7 +35,7 @@
               <ul class="service-lines" aria-labelledby="service-heading"></ul>
             </section>
           </div>
-          <a class="text-link continue-shopping browse-services" href="./#services">Добавить другую услугу</a>
+          <a class="continue-shopping browse-services" href="./#services"><span class="add-service-mark">{{icon('plus')}}</span>Добавить услугу</a>
         </div>
         <aside class="order-ticket" aria-label="Итог заказа">
           <h3>Ваш заказ</h3><dl id="cart-totals"></dl>

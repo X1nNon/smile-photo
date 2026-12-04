@@ -29,6 +29,15 @@ const sets = n => plural(n,'комплект','комплекта','компле
 const digitalFiles = n => plural(n,'файл','файла','файлов');
 const photos = n => plural(n,'фотография','фотографии','фотографий');
 const positions = n => plural(n,'позиция','позиции','позиций');
+const sampleAssets = document.querySelector('#basket-view').dataset.assets;
+const documentSamples = new Map([
+  ['Паспорт РФ', {key:'domestic', portrait:'portrait.webp', legend:'Российская Федерация', title:'Паспорт'}],
+  ['Загранпаспорт', {key:'international', portrait:'documents/international.webp', legend:'Российская Федерация', title:'Загранпаспорт'}],
+  ['Виза', {key:'visa', portrait:'documents/visa.webp', legend:'Виза', title:'Visa'}],
+  ['Студенческий билет', {key:'student', portrait:'documents/student.webp', legend:'Удостоверение', title:'Студенческий билет'}],
+  ['Медкнижка', {key:'medical', portrait:'documents/medical.webp', legend:'Личная', title:'Медицинская книжка'}],
+  ['Военный билет', {key:'military', portrait:'documents/military.webp', legend:'Российская Федерация', title:'Военный билет'}],
+]);
 function photoError(file) {
   if (!file.size || file.size > 8*1024*1024) return 'Нужен непустой файл до 8 МБ.';
   const types = {jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'};
@@ -75,6 +84,25 @@ new MutationObserver(() => {
 }).observe(document.body,{childList:true,subtree:true});
 function artwork(item, className = 'line-art') {
   const frame = make('div','',className);
+  if (item.kind === 'documents' || item.kind === 'gifts') {
+    const img = new Image();
+    img.alt = '';
+    frame.classList.add('service-sample');
+    if (item.kind === 'documents') {
+      const name = Object.fromEntries(item.rows)['Документ'];
+      img.src = sampleAssets + (documentSamples.get(name)?.portrait || 'portrait.webp');
+    } else {
+      img.src = sampleAssets + 'gifts-640.webp';
+      if (item.serviceId === 'mug' || item.serviceId === 'shirt') frame.classList.add('sample-' + item.serviceId);
+    }
+    frame.append(img);
+    return frame;
+  }
+  if (item.kind === 'copies') {
+    frame.classList.add('copy-art');
+    frame.append(make('i'));
+    return frame;
+  }
   const blob = item.thumb || item.file;
   if (blob && (item.thumb || /\.(jpe?g|webp|png)$/i.test(item.file?.name || ''))) {
     const img = new Image();
