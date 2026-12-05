@@ -55,7 +55,11 @@
 .document-link { color:#282019; background:var(--orange); transition:background-color .2s; }
 .catalog-tile { display:flex; flex-direction:column; min-width:0; overflow:hidden; border:1px solid var(--line); border-radius:10px; background:var(--paper); color:var(--ink); text-decoration:none; transition:border-color .2s, box-shadow .2s, transform .2s; }
 .tile-picture img { display:block; width:100%; height:auto; }
-.tile-info { display:grid; gap:5px; padding:13px 15px 15px; }
+.tile-info { display:grid; gap:5px; margin-top:auto; padding:13px 15px 15px; overflow-wrap:anywhere; }
+@supports (grid-template-rows:subgrid) {
+  .catalog-tile { display:grid; grid-template-columns:minmax(0,1fr); grid-row:span 3; grid-template-rows:subgrid; row-gap:0; }
+  .tile-info { grid-row:span 2; grid-template-rows:subgrid; margin-top:0; }
+}
 .tile-info strong { font-size:clamp(1rem,1.25vw,1.2rem); line-height:1.25; letter-spacing:-.035em; }
 .tile-info>span { color:var(--muted); font-size:.9rem; font-variant-numeric:tabular-nums; }
 @media (hover:hover) {
