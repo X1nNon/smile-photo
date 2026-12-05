@@ -23,6 +23,13 @@ function smile_catalog() {
             if ($count !== null && $count < $saved['document_minimum']) $saved['document_sets'][$document][$mode] = null;
         }
     }
+    foreach ($saved['copies'] as &$copy) {
+        if ($copy['id'] !== 'copy') continue;
+        $print = $defaults['copies'][0];
+        if ($copy['title'] === 'Копирование А4') $copy['title'] = $print['title'];
+        if ($copy['detail'] === 'Чёрно-белые и цветные копии, с одной или с двух сторон листа.') $copy['detail'] = $print['detail'];
+    }
+    unset($copy);
     foreach (['document','prints'] as $key) smile_set_price_range($saved[$key], $saved['tariffs']);
     foreach (['copies','gifts'] as $key) {
         foreach ($saved[$key] as &$item) smile_set_price_range($item, $saved['tariffs']);

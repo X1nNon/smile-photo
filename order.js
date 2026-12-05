@@ -1,6 +1,24 @@
 const order = document.querySelector('#order');
 const product = document.querySelector('#item');
 const quantity = document.querySelector('#quantity');
+const documentFile = document.querySelector('#a4-file');
+if (documentFile) {
+  const clearFile = document.querySelector('#clear-a4-file');
+  function resetDocument() {
+    documentFile.value = '';
+    documentFile.setCustomValidity('');
+    clearFile.hidden = true;
+  }
+  clearFile.onclick = () => { resetDocument(); documentFile.focus(); };
+  documentFile.onchange = () => {
+    documentFile.setCustomValidity(attachmentError(documentFile.files[0], documentFile.accept));
+    clearFile.hidden = !documentFile.files.length;
+    if (!documentFile.validity.valid) documentFile.reportValidity();
+  };
+  window.addEventListener('smile-item-added', event => {
+    if (event.detail === 'copy') resetDocument();
+  });
+}
 let selectedPhotos = 0;
 function serviceRows() {
   return Array.from(order.querySelectorAll('.item-options:not([hidden]) [data-param]'),field => [field.dataset.param,field.value]);
@@ -48,6 +66,7 @@ function updatePrintPreview() {
 function updateService(){
   const option=product.selectedOptions[0];
   for(const group of order.querySelectorAll('[data-for-service]'))group.hidden=group.dataset.forService!==option.dataset.id;
+  if (documentFile) documentFile.disabled = option.dataset.id !== 'copy';
   document.querySelector('#item-detail').textContent=option.dataset.detail;
   updateQuote();
   if (order.dataset.kind === 'gifts') {
@@ -65,7 +84,7 @@ if(product){
   updateService();product.onchange=updateService;
   order.onsubmit=event=>{
     event.preventDefault();openCheckout({kind:order.dataset.kind,service:product.selectedOptions[0].text,serviceId:product.selectedOptions[0].dataset.id,quantity:quantity.value,
-      rows:serviceRows()});
+      rows:serviceRows(), initialFile:product.value === 'copy' ? documentFile?.files[0] : null});
   };
 }
 if(order.dataset.kind==='prints'){

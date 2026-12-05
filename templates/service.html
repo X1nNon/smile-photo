@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="page detail-page">{% include "crumb.html" %}
-  <div class="intro">{% if slug=='gifts' %}<h1>Печать на <em>сувенирах</em></h1><p>Своя фотография или рисунок<br class="desktop-only"> на кружке и футболке.</p>{% else %}<h1>Копии <em>и сканы</em></h1><p>Бумажные документы, электронные<br class="desktop-only"> копии и брошюровка на Славы.</p>{% endif %}</div>
+  <div class="intro">{% if slug=='gifts' %}<h1>Печать на <em>сувенирах</em></h1><p>Своя фотография или рисунок<br class="desktop-only"> на кружке и футболке.</p>{% else %}<h1>Печать <em>и сканы</em></h1><p>Распечатаем документ А4 из вашего файла.<br class="desktop-only"> Здесь же можно заказать скан, ламинирование и брошюровку.</p>{% endif %}</div>
   <div class="product-editor">
     <div class="example-panel service-example">
       {% if slug=='gifts' %}<img width="1080" height="810" class="gift-example" src="assets/mug.webp" alt="Белая кружка с принтом Петербурга на закате"><div class="example-caption"><strong id="gift-caption">Принт на кружке</strong></div>
@@ -22,6 +22,12 @@
       <div class="input-row item-options" data-for-service="copy" hidden>
         <label>Цвет<select data-param="Цвет"><option>Чёрно-белые</option><option>Цветные</option></select></label>
         <label>Стороны<select data-param="Стороны"><option>Односторонние</option><option>Двусторонние</option></select></label>
+      </div>
+      <div class="item-options document-upload" data-for-service="copy" hidden>
+        <label for="a4-file" class="field-label">Файл для печати</label>
+        <input type="file" id="a4-file" accept=".pdf,.jpg,.jpeg,.png,.webp" aria-describedby="a4-file-help">
+        <button type="button" id="clear-a4-file" class="plain-button" hidden>Убрать файл</button>
+        <small id="a4-file-help">PDF, JPG, PNG или WebP, до 8 МБ. Оригинал можно принести в салон.</small>
       </div>{% endif %}
       <label class="field-label" for="quantity">Количество {% if slug=='gifts' %}изделий{% else %}листов или экземпляров{% endif %}</label><input id="quantity" name="quantity" type="number" inputmode="numeric" min="1" step="1" max="9999" value="1" required>
       <div class="quote-row"><span>Стоимость</span><strong id="item-price">{% if wp_build %}<?= esc_html($items[0]['price']) ?>{% else %}{{items[0].price}}{% endif %}</strong></div><p class="price-note" id="quote-note"></p>{% include "tiers.html" %}

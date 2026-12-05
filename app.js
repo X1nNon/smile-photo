@@ -207,24 +207,27 @@ for (const button of document.querySelectorAll('.back-basket')) button.onclick=a
 };
 for (const link of dialog.querySelectorAll('.browse-services')) link.addEventListener('click', () => dialog.close());
 
-function openCheckout({kind,service,serviceId,rows,quantity=1}) {
+function openCheckout({kind,service,serviceId,rows,quantity=1,initialFile=null}) {
   if(busy)return;
   selection={kind,service,serviceId,rows,quantity:Number(quantity)};
   itemForm.reset();chosenFile=null;
   upload.accept=kind==='gifts'?'.jpg,.jpeg,.png,.pdf':kind==='copies'?'.jpg,.jpeg,.png,.webp,.pdf':'.jpg,.jpeg,.png,.webp';
-  document.querySelector('#attach-text').textContent='Выбрать файл';
-  document.querySelector('#remove-file').hidden=true;
-  document.querySelector('#picked-files').replaceChildren();
+  itemFile(initialFile);
   document.querySelector('#file-rule').textContent=upload.accept.replaceAll('.','').replaceAll(',',', ').toUpperCase()+' · до 8 МБ';
   document.querySelector('#file-label').textContent=kind==='documents'?'Фотография':kind==='copies'?'Документ':'Макет';
   document.querySelector('#file-optional').textContent=kind==='gifts'?'':'по желанию';
   document.querySelector('#checkout-service').textContent=service;
   document.querySelector('#checkout-details').replaceChildren(...[...rows,[quantityUnit(selection).label,quantity]].flatMap(([k,v])=>[make('dt',k),make('dd',v)]));
-  document.querySelector('#item-error').textContent='';view(itemForm,service);
+  view(itemForm,service);
+}
+function attachmentError(file, accept) {
+  if (!file) return '';
+  const extension = '.' + file.name.split('.').pop().toLowerCase();
+  return !accept.split(',').includes(extension) || !file.size || file.size > 8*1024*1024
+    ? 'Проверьте формат и размер файла.' : '';
 }
 function itemFile(file) {
-  let message='';
-  if(file && (!upload.accept.split(',').includes('.'+file.name.split('.').pop().toLowerCase()) || !file.size || file.size>8*1024*1024)) message='Проверьте формат и размер файла.';
+  const message = attachmentError(file, upload.accept);
   chosenFile=message?null:file;
   document.querySelector('#item-error').textContent=message;
   document.querySelector('#attach-text').textContent=chosenFile?chosenFile.name:'Выбрать файл';
@@ -242,6 +245,7 @@ itemForm.onsubmit=async event=>{
     const item={...selection,id:crypto.randomUUID(),file:chosenFile,note:document.querySelector('#item-note').value.trim()};
     if(item.file && /\.(png|jpe?g|webp)$/i.test(item.file.name)) item.thumb=await thumbnail(item.file);
     await putItems([item]);selection=null;chosenFile=null;
+    window.dispatchEvent(new CustomEvent('smile-item-added',{detail:item.serviceId}));
   } catch(e){error.textContent=e.message || 'Не удалось добавить позицию.';}
   finally {busy=false;}
 };

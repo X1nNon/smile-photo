@@ -1,23 +1,48 @@
 {% extends "base.html" %}
 {% block content %}
+{% macro tile(url, image, name, price) -%}
+<a class="catalog-tile" href="{{url}}">
+  <img loading="lazy" src="{{image}}" alt="" width="600" height="399">
+  <span class="tile-info"><strong>{{name}}</strong><span class="tile-bottom"><span>{{price}}</span><span class="tile-arrow" aria-hidden="true">↗</span></span></span>
+</a>
+{%- endmacro %}
 <div class="page">
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-copy">
-      <p class="locality"><svg class="icon" aria-hidden="true"><use href="#pin"/></svg>Санкт-Петербург, Купчино</p>
-      <h1 id="hero-title">Фотосалон <br>на проспекте <br><em>Славы.</em></h1>
-      <p class="hero-desc">Фото на паспорт, снимки для альбома и подарки с вашим рисунком. Всё в одном салоне на Славы, 30 к1.</p>
-      <div class="hero-actions"><a class="action" href="documents.html">Фото на документы</a><a class="text-link" href="#services">Все услуги</a></div>
+      <p class="locality"><svg class="icon" aria-hidden="true"><use href="#pin"/></svg>Купчино · проспект Славы, 30 к1</p>
+      <h1 id="hero-title">Фото на<br><em>документы</em></h1>
+      <p class="hero-desc">Снимки для паспорта, визы и медкнижки. Выберите документ и посмотрите, сколько стоит ваш комплект.</p>
+      <div class="hero-actions"><a class="action" href="documents.html">Выбрать документ <span aria-hidden="true">→</span></a><a class="text-link" href="#services">Все услуги</a></div>
     </div>
-    <picture class="hero-art"><source media="(max-width:640px)" srcset="assets/hero-640.webp"><img src="assets/hero-1280.webp" width="1280" height="960" alt="Петербургские фотоотпечатки и тёмно-синий конверт с оранжевой улыбкой" fetchpriority="high"></picture>
+    <div class="hero-studio">
+      <picture class="hero-art"><source media="(max-width:640px)" srcset="assets/hero-640.webp"><img src="assets/hero-1280.webp" width="1280" height="960" alt="Петербургские фотоотпечатки и фирменный конверт Smile" fetchpriority="high"></picture>
+      <div class="proof-strip" aria-hidden="true">{% for i in range(4) %}<img src="assets/portrait.webp" width="70" height="90" alt="">{% endfor %}</div>
+    </div>
   </section>
   <section id="services" class="section services">
-    <h2>Услуги <em>салона</em></h2>
-    <div class="service-links">
-      <a class="service-link" href="documents.html"><span class="thumb face" aria-hidden="true"><img loading="lazy" src="assets/portrait.webp" alt=""></span><div><h3>{{field("document","title")}}</h3><p>Выбрать документ и комплект снимков</p></div><span class="open-service" aria-hidden="true">›</span></a>
-      <a class="service-link" href="prints.html"><span class="thumb landscape" aria-hidden="true"><img loading="lazy" src="assets/canal-640.webp" alt=""></span><div><h3>{{field("prints","title")}}</h3><p>Примерить размер для своего кадра</p></div><span class="open-service" aria-hidden="true">›</span></a>
-      <a class="service-link" href="copies.html"><span class="thumb copy-art" aria-hidden="true"><i></i></span><div><h3>Копицентр</h3><p>Копии А4, сканы, ламинирование и брошюровка</p></div><span class="open-service" aria-hidden="true">›</span></a>
-      <a class="service-link" href="gifts.html"><span class="thumb gift-thumb" aria-hidden="true"><img loading="lazy" src="assets/gifts-640.webp" alt=""></span><div><h3>Печать на кружках и футболках</h3><p>Заказать со своей фотографией или рисунком</p></div><span class="open-service" aria-hidden="true">›</span></a>
+    <div class="catalog-heading"><h2>Каталог <em>услуг</em></h2><a class="text-link" href="#prices">Весь прайс <span aria-hidden="true">↓</span></a></div>
+    <a class="document-feature" href="documents.html">
+      <div class="document-sample" aria-hidden="true"><img src="assets/documents/international.webp" alt="" width="65" height="85"></div>
+      <div class="document-info"><h3>{{field("document","title")}}</h3><p>Паспорт, виза, студенческий билет и другие документы</p></div>
+      <strong class="document-price">{{field("document","price")}}</strong><span class="document-link">К комплектам <span aria-hidden="true">→</span></span>
+    </a>
+    <div class="catalog-grid">
+      {{ tile('prints.html','assets/canal-640.webp',field('prints','title'),field('prints','price')) }}
+      {% set copy_images = {'copy':'copy','scan':'scan','laminate':'laminate','binding':'binding'} %}
+      {% if wp_build %}
+      <?php $pictures = ['copy'=>'copy','scan'=>'scan','laminate'=>'laminate','binding'=>'binding']; ?>
+      <?php foreach ($catalog['copies'] as $item):
+          $image = ($pictures[$item['id']] ?? 'copy') . '-service.webp';
+          $service_url = add_query_arg(['smile_page'=>'copies','service'=>$item['id']], home_url('/')); ?>
+      {{ tile('<?= esc_url($service_url) ?>'|safe, 'assets/<?= esc_attr($image) ?>'|safe, '<?= esc_html($item["title"]) ?>'|safe, '<?= esc_html($item["price"]) ?>'|safe) }}
+      <?php endforeach; ?>
+      {% else %}
+      {% for item in catalog.copies %}
+      {{ tile('copies.html?service='+item.id,'assets/'+copy_images.get(item.id,'copy')+'-service.webp',item.title,item.price) }}
+      {% endfor %}
+      {% endif %}
     </div>
+    <a class="catalog-gifts text-link" href="gifts.html">Печать на кружках и футболках <span aria-hidden="true">→</span></a>
   </section>
 </div>
 <section class="tariffs" id="prices"><div class="page price-layout">
