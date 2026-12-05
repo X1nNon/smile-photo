@@ -1,39 +1,59 @@
 {% extends "base.html" %}
 {% block content %}
+{% set items = catalog[slug] %}
+{% if wp_build %}<?php $items = $catalog['{{slug}}']; ?>{% endif %}
+{% macro first_detail() -%}{% if wp_build %}<?= esc_html($items[0]['detail'] ?? '') ?>{% elif items %}{{items[0].detail}}{% endif %}{%- endmacro %}
 <div class="page detail-page">{% include "crumb.html" %}
   <div class="intro">{% if slug=='gifts' %}<h1>Печать на <em>сувенирах</em></h1><p>Своя фотография или рисунок<br class="desktop-only"> на кружке и футболке.</p>{% else %}<h1>Печать <em>и сканы</em></h1><p>Распечатаем документ А4 из вашего файла.<br class="desktop-only"> Здесь же можно заказать скан, ламинирование и брошюровку.</p>{% endif %}</div>
   <div class="product-editor">
     <div class="example-panel service-example">
-      {% if slug=='gifts' %}<img width="1080" height="810" class="gift-example" src="assets/mug.webp" alt="Белая кружка с принтом Петербурга на закате"><div class="example-caption"><strong id="gift-caption">Принт на кружке</strong></div>
-      {% else %}<div class="stationery" aria-hidden="true"><div class="background-sheet"></div><div class="report"><div class="spiral"></div><span class="report-name">Smile</span><div class="ruler"></div><span class="report-mark">A4</span></div><div class="orange-tab"></div></div><div class="example-caption"><strong>Копицентр Smile</strong><span>пр. Славы, 30 к1</span></div>{% endif %}
+      {% if slug=='gifts' %}
+      <img width="1080" height="810" class="gift-example" src="assets/mug.webp" alt="Белая кружка с принтом Петербурга на закате">
+      <div class="example-caption"><strong id="gift-caption">Принт на кружке</strong></div>
+      <div class="gift-notes">
+        <p id="item-detail">{{ first_detail() }}</p>
+        <div data-gift-notes="mug" hidden>
+          <p>Для печати по всей окружности нужен макет 2360 × 1120 пикселей. Подойдут JPG и PNG, 300 dpi.</p>
+          <p>Лёгкая ретушь фото стоит 200 ₽, сложная работа с макетом — от 300 ₽.</p>
+        </div>
+        <div data-gift-notes="shirt" hidden>
+          <p>Подойдут PNG, JPG или PDF. Подготовьте макет в размере будущего принта с разрешением от 300 dpi. Укажите, где расположить рисунок.</p>
+        </div>
+        <a class="text-link" href="mailto:fotosmile30@bk.ru">Отправить макет по почте</a>
+      </div>
+      {% else %}
+      <figure class="copy-preview">
+        <img width="600" height="400" src="assets/copy-service.webp" alt="Принтер с распечатанным листом А4">
+        <figcaption class="example-caption"><strong>Печать документов А4</strong><span>210 × 297 мм</span></figcaption>
+      </figure>
+      <div class="item-options document-upload" data-for-service="copy" hidden>
+        <label class="field-label" for="a4-file">Файл для печати</label>
+        <input type="file" id="a4-file" form="order" accept=".pdf,.jpg,.jpeg,.png,.webp" aria-describedby="a4-file-help">
+        <button type="button" id="clear-a4-file" class="plain-button" hidden>Убрать файл</button>
+        <small id="a4-file-help">PDF, JPG, PNG или WebP, до 8 МБ. Оригинал можно принести в салон.</small>
+      </div>
+      <div class="stationery" aria-hidden="true"><div class="background-sheet"></div><div class="report"><div class="spiral"></div><span class="report-name">Smile</span><div class="ruler"></div><span class="report-mark">A4</span></div><div class="orange-tab"></div></div><div class="example-caption"><strong>Копицентр Smile</strong><span>пр. Славы, 30 к1</span></div>{% endif %}
     </div>
     <form class="product-form" id="order" data-kind="{{slug}}">
       <h2>{% if slug=='gifts' %}Что украсим?{% else %}Что нужно сделать?{% endif %}</h2>
-      {% set items = catalog[slug] %}
-      {% if wp_build %}<?php $items = $catalog['{{slug}}']; if ($items): ?>{% endif %}{% if items or wp_build %}<label class="field-label" for="item">Услуга</label><select id="item">{% if wp_build %}<?php foreach ($items as $item): ?><option value="<?= esc_attr($item['id']) ?>" data-id="<?= esc_attr($item['id']) ?>" data-price="<?= esc_attr($item['price']) ?>" data-detail="<?= esc_attr($item['detail']) ?>"><?= esc_html($item['title']) ?></option><?php endforeach; ?>{% else %}{% for item in items %}<option value="{{item.id}}" data-id="{{item.id}}" data-price="{{item.price}}" data-detail="{{item.detail}}">{{item.title}}</option>{% endfor %}{% endif %}</select>
-      <p id="item-detail">{% if wp_build %}<?= esc_html($items[0]['detail']) ?>{% else %}{{items[0].detail}}{% endif %}</p>{% if slug == 'gifts' %}
+      {% if wp_build %}<?php if ($items): ?>{% endif %}{% if items or wp_build %}<label class="field-label" for="item">Услуга</label><select id="item">{% if wp_build %}<?php foreach ($items as $item): ?><option value="<?= esc_attr($item['id']) ?>" data-id="<?= esc_attr($item['id']) ?>" data-price="<?= esc_attr($item['price']) ?>" data-detail="<?= esc_attr($item['detail']) ?>"><?= esc_html($item['title']) ?></option><?php endforeach; ?>{% else %}{% for item in items %}<option value="{{item.id}}" data-id="{{item.id}}" data-price="{{item.price}}" data-detail="{{item.detail}}">{{item.title}}</option>{% endfor %}{% endif %}</select>
+      {% if slug == 'gifts' %}
       <div class="input-row item-options" data-for-service="mug" hidden><label>Кружка 330 мл<select data-param="Кружка"><option>Белая</option><option>Хамелеон</option></select></label></div>
       <div class="input-row item-options" data-for-service="shirt" hidden>
         <label>Размер принта<select data-param="Размер принта"><option>А5</option><option>А4</option><option>А3</option></select></label>
         <label>Расположение<select data-param="Расположение"><option>На груди</option><option>На спине</option><option>С двух сторон</option></select></label>
       </div>{% else %}
+      <p id="item-detail">{{ first_detail() }}</p>
       <div class="input-row item-options" data-for-service="laminate" hidden><label>Формат<select data-param="Формат">{% for format in catalog.tariffs.laminate.variants %}<option>{{format}}</option>{% endfor %}</select></label></div>
-      <div class="input-row item-options" data-for-service="binding" hidden><label>Брошюровка<select data-param="Брошюровка">{% for variant in catalog.tariffs.binding.variants %}<option>{{variant}}</option>{% endfor %}</select></label><label>Обложка<select data-param="Обложка"><option>Без обложки</option><option>Прозрачная обложка</option></select></label></div>
+      <div class="input-row item-options" data-for-service="binding" hidden><label>Переплёт одной брошюры<select data-param="Брошюровка">{% for variant in catalog.tariffs.binding.variants %}<option value="{{variant}}">{{'61–120 листов' if variant == 'До 120 листов' else variant}}</option>{% endfor %}</select></label><label>Обложка<select data-param="Обложка"><option>Без обложки</option><option>Прозрачная обложка</option></select></label></div>
       <div class="input-row item-options" data-for-service="copy" hidden>
         <label>Цвет<select data-param="Цвет"><option>Чёрно-белые</option><option>Цветные</option></select></label>
         <label>Стороны<select data-param="Стороны"><option>Односторонние</option><option>Двусторонние</option></select></label>
-      </div>
-      <div class="item-options document-upload" data-for-service="copy" hidden>
-        <label for="a4-file" class="field-label">Файл для печати</label>
-        <input type="file" id="a4-file" accept=".pdf,.jpg,.jpeg,.png,.webp" aria-describedby="a4-file-help">
-        <button type="button" id="clear-a4-file" class="plain-button" hidden>Убрать файл</button>
-        <small id="a4-file-help">PDF, JPG, PNG или WebP, до 8 МБ. Оригинал можно принести в салон.</small>
       </div>{% endif %}
       <label class="field-label" for="quantity">Количество {% if slug=='gifts' %}изделий{% else %}листов или экземпляров{% endif %}</label><input id="quantity" name="quantity" type="number" inputmode="numeric" min="1" step="1" max="9999" value="1" required>
       <div class="quote-row"><span>Стоимость</span><strong id="item-price">{% if wp_build %}<?= esc_html($items[0]['price']) ?>{% else %}{{items[0].price}}{% endif %}</strong></div><p class="price-note" id="quote-note"></p>{% include "tiers.html" %}
       {% include "ask.html" %}{% endif %}{% if wp_build %}<?php else: ?>{% endif %}{% if wp_build or not items %}<p>Актуальные варианты подскажет салон.</p><a class="action" href="https://vk.me/club242142069">Написать в салон</a>{% endif %}{% if wp_build %}<?php endif; ?>{% endif %}
     </form>
   </div>
-  {% if slug=='gifts' %}<section class="help-note"><h2>Как передать макет</h2><p>Для кружки подойдут JPG или PNG. Для принта по всей окружности нужен макет 2360 × 1120 пикселей. Лёгкая ретушь стоит 200 ₽, сложная работа с макетом стоит от 300 ₽. Для печати на футболке салон принимает PNG, JPG и PDF. Подготовьте изображение от 300 dpi в размере будущего принта. Пришлите макет и укажите, где расположить рисунок.</p><a class="text-link" href="mailto:fotosmile30@bk.ru">fotosmile30@bk.ru</a></section>{% endif %}
 </div>
 {% endblock %}

@@ -38,7 +38,8 @@ function updateQuote() {
   const price = quantity.validity.valid ? priceOrder([...currentCart.items,item]).pop() : null;
   document.querySelector('#item-price').textContent = price ? rubles(price.total) : confirmPrice;
   const note = document.querySelector('#quote-note');
-  note.textContent = price ? item.quantity + ' шт. × ' + rubles(price.unit) :
+  const count = item.serviceId === 'binding' ? plural(item.quantity,'брошюра','брошюры','брошюр') : item.quantity + ' шт.';
+  note.textContent = price ? count + ' × ' + rubles(price.unit) :
     spec?.tariff.cap ? 'Тираж свыше ' + spec.tariff.cap + ' шт. салон рассчитает отдельно.' :
     product?.selectedOptions[0].dataset.price || 'Стоимость уточнит салон.';
   if (!quantity.validity.valid) note.textContent = 'Введите количество от 1 до 9999.';
@@ -65,8 +66,13 @@ function updatePrintPreview() {
 }
 function updateService(){
   const option=product.selectedOptions[0];
-  for(const group of order.querySelectorAll('[data-for-service]'))group.hidden=group.dataset.forService!==option.dataset.id;
-  if (documentFile) documentFile.disabled = option.dataset.id !== 'copy';
+  for(const group of order.closest('.product-editor').querySelectorAll('[data-for-service]'))group.hidden=group.dataset.forService!==option.dataset.id;
+  if (documentFile) {
+    const isCopy = option.value === 'copy';
+    documentFile.disabled = !isCopy;
+    document.querySelector('.service-example').classList.toggle('is-copy-print', isCopy);
+    order.querySelector('label[for="quantity"]').textContent = option.value === 'binding' ? 'Количество брошюр' : 'Количество листов или экземпляров';
+  }
   document.querySelector('#item-detail').textContent=option.dataset.detail;
   updateQuote();
   if (order.dataset.kind === 'gifts') {
@@ -75,6 +81,7 @@ function updateService(){
     picture.src=sampleAssets+sample.image;
     picture.alt=sample.alt;
     document.querySelector('#gift-caption').textContent=sample.caption;
+    for (const notes of document.querySelectorAll('[data-gift-notes]')) notes.hidden=notes.dataset.giftNotes!==option.value;
   }
 }
 if(product){

@@ -138,7 +138,7 @@
 .product-form .action[hidden],.print-strip[hidden] { display:none; }
 .file-status { font-size:.85rem; color:var(--muted); }
 .product-form { min-width:0; align-self:stretch; padding:clamp(23px,3vw,46px); border-left:1px solid var(--line); display:flex; flex-direction:column; justify-content:center; }
-.product-form h2,.help-note h2 { margin:0 0 14px; font-size:clamp(1.45rem,2.6vw,2rem); }
+.product-form h2 { margin:0 0 14px; font-size:clamp(1.45rem,2.6vw,2rem); }
 .product-form>p:not(.price-note) { margin:0 0 18px; color:var(--muted); }
 .product-form #item-detail { margin:10px 0 20px; }
 .product-form select { appearance:auto; padding:8px 12px; min-height:44px; }
@@ -154,6 +154,16 @@
 .input-row select { margin-top:5px; }
 .product-form .action { border:0; cursor:pointer; font:inherit; font-weight:700; }
 .service-example { display:flex; flex-direction:column; }
+.copy-preview { display:none; margin:0; }
+.is-copy-print { justify-content:center; }
+.is-copy-print .copy-preview { display:block; }
+.is-copy-print>.stationery,.is-copy-print>.example-caption { display:none; }
+.copy-preview img { display:block; width:100%; height:auto; border-radius:6px; }
+.is-copy-print .document-upload { margin:16px 3px 0; }
+.gift-notes { padding:3px 3px 5px; color:var(--muted); line-height:1.5; font-size:.93rem; }
+.gift-notes p { margin:0 0 9px; }
+.gift-notes .text-link { display:inline-block; color:var(--ink); }
+.page-gifts #item { margin-bottom:16px; }
 .gift-example { display:block; width:100%; height:auto; aspect-ratio:4/3; flex:none; object-fit:contain; border-radius:6px; }
 .stationery { flex:auto; background:linear-gradient(135deg,#d0dbe0,#adbdc1); }
 .background-sheet,.report,.orange-tab { position:absolute; }
@@ -164,8 +174,6 @@
 .report-mark { position:absolute; bottom:8%; right:11%; font-weight:770; font-size:1.5rem; }
 .spiral { position:absolute; height:91%; width:9%; left:-1%; top:4%; background:repeating-linear-gradient(0deg,transparent 0 10px,#324251 10px 13px); }
 .orange-tab { width:8%; height:6%; left:72%; top:32%; background:#e48b33; rotate:8deg; }
-.help-note { margin-top:22px; padding:20px 0; border-top:1px solid var(--line); }
-.help-note p { max-width:70ch; margin-bottom:10px; color:var(--muted); }
 @media(prefers-color-scheme:dark) {
   .hero h1 em { color:#ffb56d; } .visit { background:#30352f; color:#f3f2e7; border-color:#555c53; } .visit h2 em { color:#ffb56d; }
   .visit address span,.visit h2+p { color:#d0d4c9; } .visit address div { border-color:#636b5f; }
