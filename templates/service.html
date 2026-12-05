@@ -19,7 +19,6 @@
         <div data-gift-notes="shirt" hidden>
           <p>Подойдут PNG, JPG или PDF. Подготовьте макет в размере будущего принта с разрешением от 300 dpi. Укажите, где расположить рисунок.</p>
         </div>
-        <a class="text-link" href="mailto:fotosmile30@bk.ru">Отправить макет по почте</a>
       </div>
       {% else %}
       <figure class="copy-preview">
@@ -32,7 +31,7 @@
         <button type="button" id="clear-a4-file" class="plain-button" hidden>Убрать файл</button>
         <small id="a4-file-help">PDF, JPG, PNG или WebP, до 8 МБ. Оригинал можно принести в салон.</small>
       </div>
-      <div class="stationery" aria-hidden="true"><div class="background-sheet"></div><div class="report"><div class="spiral"></div><span class="report-name">Smile</span><div class="ruler"></div><span class="report-mark">A4</span></div><div class="orange-tab"></div></div><div class="example-caption"><strong>Копицентр Smile</strong><span>пр. Славы, 30 к1</span></div>{% endif %}
+      {% endif %}
     </div>
     <form class="product-form" id="order" data-kind="{{slug}}">
       <h2>{% if slug=='gifts' %}Что украсим?{% else %}Что нужно сделать?{% endif %}</h2>

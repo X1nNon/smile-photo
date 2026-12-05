@@ -64,13 +64,25 @@ function updatePrintPreview() {
   document.querySelector('#sample-size').textContent=dimensions+' см';
   document.querySelector('#sample-paper').textContent=document.querySelector('#paper').value+' бумага';
 }
+const copyPhotoAlts = new Map([
+  ['copy', 'Принтер с распечатанным листом А4'],
+  ['laminate', 'Отпечатки в прозрачной плёнке для ламинирования'],
+  ['scan', 'Планшетный сканер с открытой крышкой'],
+  ['binding', 'Брошюра с синей обложкой на металлической пружине']
+]);
 function updateService(){
   const option=product.selectedOptions[0];
   for(const group of order.closest('.product-editor').querySelectorAll('[data-for-service]'))group.hidden=group.dataset.forService!==option.dataset.id;
   if (documentFile) {
     const isCopy = option.value === 'copy';
     documentFile.disabled = !isCopy;
-    document.querySelector('.service-example').classList.toggle('is-copy-print', isCopy);
+    const preview = document.querySelector('.copy-preview');
+    const image = preview.querySelector('img');
+    const alt = copyPhotoAlts.get(option.value);
+    image.src = sampleAssets + (alt ? option.value + '-service.webp' : 'hero-640.webp');
+    image.alt = alt || 'Фотоотпечатки и фирменный конверт Smile';
+    preview.querySelector('strong').textContent = option.text;
+    preview.querySelector('figcaption span').hidden = !isCopy;
     order.querySelector('label[for="quantity"]').textContent = option.value === 'binding' ? 'Количество брошюр' : 'Количество листов или экземпляров';
   }
   document.querySelector('#item-detail').textContent=option.dataset.detail;
