@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block content %}
-{% macro tile(url, image, name, price) -%}
+{% macro tile(url, image, name, detail) -%}
 <a class="catalog-tile" href="{{url}}">
-  <img loading="lazy" src="{{image}}" alt="" width="600" height="399">
-  <span class="tile-info"><strong>{{name}}</strong><span class="tile-bottom"><span>{{price}}</span><span class="tile-arrow" aria-hidden="true">↗</span></span></span>
+  <span class="tile-picture"><img loading="lazy" src="{{image}}" alt="" width="600" height="399"></span>
+  <span class="tile-info"><strong>{{name}}</strong><span>{{detail}}</span></span>
 </a>
 {%- endmacro %}
 <div class="page">
@@ -12,37 +12,42 @@
       <p class="locality"><svg class="icon" aria-hidden="true"><use href="#pin"/></svg>Купчино · проспект Славы, 30 к1</p>
       <h1 id="hero-title">Фото на<br><em>документы</em></h1>
       <p class="hero-desc">Снимки для паспорта, визы и медкнижки. Выберите документ и посмотрите, сколько стоит ваш комплект.</p>
-      <div class="hero-actions"><a class="action" href="documents.html">Выбрать документ <span aria-hidden="true">→</span></a><a class="text-link" href="#services">Все услуги</a></div>
+      <div class="hero-actions"><a class="action" href="documents.html">Выбрать документ</a><a class="catalog-button" href="#services">Все услуги</a></div>
     </div>
     <div class="hero-studio">
       <picture class="hero-art"><source media="(max-width:640px)" srcset="assets/hero-640.webp"><img src="assets/hero-1280.webp" width="1280" height="960" alt="Петербургские фотоотпечатки и фирменный конверт Smile" fetchpriority="high"></picture>
       <div class="proof-strip" aria-hidden="true">{% for i in range(4) %}<img src="assets/portrait.webp" width="70" height="90" alt="">{% endfor %}</div>
     </div>
   </section>
-  <section id="services" class="section services">
-    <div class="catalog-heading"><h2>Каталог <em>услуг</em></h2><a class="text-link" href="#prices">Весь прайс <span aria-hidden="true">↓</span></a></div>
-    <a class="document-feature" href="documents.html">
-      <div class="document-sample" aria-hidden="true"><img src="assets/documents/international.webp" alt="" width="65" height="85"></div>
-      <div class="document-info"><h3>{{field("document","title")}}</h3><p>Паспорт, виза, студенческий билет и другие документы</p></div>
-      <strong class="document-price">{{field("document","price")}}</strong><span class="document-link">К комплектам <span aria-hidden="true">→</span></span>
-    </a>
-    <div class="catalog-grid">
-      {{ tile('prints.html','assets/canal-640.webp',field('prints','title'),field('prints','price')) }}
-      {% set copy_images = {'copy':'copy','scan':'scan','laminate':'laminate','binding':'binding'} %}
-      {% if wp_build %}
-      <?php $pictures = ['copy'=>'copy','scan'=>'scan','laminate'=>'laminate','binding'=>'binding']; ?>
-      <?php foreach ($catalog['copies'] as $item):
-          $image = ($pictures[$item['id']] ?? 'copy') . '-service.webp';
-          $service_url = add_query_arg(['smile_page'=>'copies','service'=>$item['id']], home_url('/')); ?>
-      {{ tile('<?= esc_url($service_url) ?>'|safe, 'assets/<?= esc_attr($image) ?>'|safe, '<?= esc_html($item["title"]) ?>'|safe, '<?= esc_html($item["price"]) ?>'|safe) }}
-      <?php endforeach; ?>
-      {% else %}
-      {% for item in catalog.copies %}
-      {{ tile('copies.html?service='+item.id,'assets/'+copy_images.get(item.id,'copy')+'-service.webp',item.title,item.price) }}
-      {% endfor %}
-      {% endif %}
+  <section id="services" class="section services" aria-labelledby="catalog-title">
+    <div class="catalog-heading"><h2 id="catalog-title">Каталог <em>услуг</em></h2><a class="catalog-button" href="#prices">Весь прайс</a></div>
+    <div class="catalog-layout">
+      <a class="document-feature" href="documents.html">
+        <div class="document-sample" aria-hidden="true">
+          <div class="sample-strip">{% for i in range(2) %}<img loading="lazy" src="assets/documents/international.webp" alt="" width="66" height="85">{% endfor %}</div>
+          <div class="sample-print"><img loading="lazy" src="assets/documents/visa.webp" alt="" width="110" height="142"></div>
+        </div>
+        <div class="document-info"><h3>{{field("document","title")}}</h3><p>Паспорт, виза, студенческий билет и другие документы</p></div>
+        <div class="document-actions"><strong class="document-price">{{field("document","price")}}</strong><span class="document-link">Выбрать комплект</span></div>
+      </a>
+      <div class="catalog-grid">
+        {{ tile('prints.html','assets/canal-640.webp',field('prints','title'),field('prints','price')) }}
+        {% set copy_images = {'copy':'copy','scan':'scan','laminate':'laminate','binding':'binding'} %}
+        {% if wp_build %}
+        <?php $pictures = ['copy'=>'copy','scan'=>'scan','laminate'=>'laminate','binding'=>'binding']; ?>
+        <?php foreach ($catalog['copies'] as $item):
+            $image = ($pictures[$item['id']] ?? 'copy') . '-service.webp';
+            $service_url = add_query_arg(['smile_page'=>'copies','service'=>$item['id']], home_url('/')); ?>
+        {{ tile('<?= esc_url($service_url) ?>'|safe, 'assets/<?= esc_attr($image) ?>'|safe, '<?= esc_html($item["title"]) ?>'|safe, '<?= esc_html($item["price"]) ?>'|safe) }}
+        <?php endforeach; ?>
+        {% else %}
+        {% for item in catalog.copies %}
+        {{ tile('copies.html?service='+item.id,'assets/'+copy_images.get(item.id,'copy')+'-service.webp',item.title,item.price) }}
+        {% endfor %}
+        {% endif %}
+        {{ tile('gifts.html','assets/gifts-640.webp','Кружки и футболки','Печать по вашему макету') }}
+      </div>
     </div>
-    <a class="catalog-gifts text-link" href="gifts.html">Печать на кружках и футболках <span aria-hidden="true">→</span></a>
   </section>
 </div>
 <section class="tariffs" id="prices"><div class="page price-layout">
