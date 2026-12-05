@@ -24,13 +24,7 @@ PAGES = [
 ]
 env = Environment(loader=FileSystemLoader(ROOT / "templates"), autoescape=select_autoescape(["html"]), undefined=StrictUndefined)
 catalog = json.loads((ROOT / "content/catalog.json").read_text(encoding="utf-8"))
-groups = [
-    ("Фото", "documents.html", [catalog["document"]]),
-    ("Фото", "prints.html", [catalog["prints"]]),
-    ("Копицентр", "copies.html", catalog["copies"]),
-    ("Сувениры", "gifts.html", catalog["gifts"]),
-]
-for _, _, entries in groups:
+for entries in ([catalog["document"]], [catalog["prints"]], catalog["copies"], catalog["gifts"]):
     for entry in entries:
         tariff = catalog["tariffs"].get(entry["id"])
         if tariff:
@@ -74,7 +68,7 @@ def page_html(slug, title, description, wordpress=False):
 
     endpoint = Markup("<?= esc_url(rest_url('smile/v3/orders')) ?>") if wordpress else ENDPOINT
     html = env.get_template(template).render(slug=slug, title=title, description=description, catalog=catalog,
-        groups=groups, orders_endpoint=endpoint, wp_build=wordpress, field=field,
+        orders_endpoint=endpoint, wp_build=wordpress, field=field,
         upload_endpoint=Markup("<?= esc_url(rest_url('smile/v3/artwork')) ?>") if wordpress else "")
     if not wordpress:
         return version_assets(html)

@@ -75,22 +75,11 @@ function smile_tariff_fields($id, $table) {
     }
 }
 
-function smile_price_rows($catalog) {
-    foreach (['document' => 'documents', 'prints' => 'prints', 'copies' => 'copies', 'gifts' => 'gifts'] as $key => $page) {
-        $multiple = in_array($key, ['copies','gifts'], true);
-        foreach ($multiple ? $catalog[$key] : [$catalog[$key]] as $item) {
-            $query = ['smile_page' => $page];
-            if ($multiple) $query['service'] = $item['id'];
-            echo '<li><a href="' . esc_url(add_query_arg($query, home_url('/'))) . '"><span>' . esc_html($item['title']) . '</span><strong>' . esc_html($item['price']) . '</strong></a></li>';
-        }
-    }
-}
-
 function smile_catalog_editor() {
     if (!current_user_can('manage_options')) wp_die('Нет доступа.', '', 403);
     $catalog = smile_catalog();
     $sections = ['document'=>'Фото на документы', 'prints'=>'Фотопечать','copies'=>'Копицентр','gifts'=>'Сувениры'];
-    echo '<div class="wrap"><h1>Услуги и цены Smile</h1><p>Изменения появятся на страницах услуг и в общем прайсе после сохранения.</p>';
+    echo '<div class="wrap"><h1>Услуги и цены Smile</h1><p>Изменения появятся в каталоге и на страницах услуг после сохранения.</p>';
     if (isset($_GET['saved'])) echo '<div class="notice notice-success"><p>Прайс сохранён.</p></div>';
     echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="smile_save_catalog">';
     wp_nonce_field('smile_save_catalog');
