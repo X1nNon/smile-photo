@@ -74,8 +74,10 @@
 }
 .order-help { background:var(--navy); color:#f8f3e9; }
 .order-help-layout { display:grid; grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr); gap:6%; align-items:start; padding-block:clamp(38px,5vw,77px); }
+.order-help h2 { text-wrap:balance; }
 .order-help h2 em { color:#ffb766; }
-.ask-salon { display:inline-flex; align-items:center; min-height:44px; margin-top:22px; padding:8px 16px; border:1px solid #84909a; border-radius:8px; color:inherit; font-size:.92rem; font-weight:650; text-decoration:none; }
+.faq-contact { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; margin-top:22px; font-weight:650; }
+.ask-salon { display:inline-flex; align-items:center; min-height:44px; padding:8px 16px; border:1px solid #84909a; border-radius:8px; color:inherit; font-size:.92rem; font-weight:650; text-decoration:none; }
 .ask-salon:hover { background:#344355; text-decoration:none; }
 .order-questions { border-block-end:1px solid #56616b; }
 .order-questions details { border-block-start:1px solid #56616b; }
@@ -192,7 +194,7 @@
   .document-info p { font-size:.86rem; }
   .document-actions { grid-column:1 / -1; justify-content:space-between; }
   .tile-info { padding:10px 11px 12px; }
-  .order-help-layout,.showcase,.visit-in { gap:24px; } .showcase p { margin:13px 0; } .ask-salon { margin-top:15px; }
+  .order-help-layout,.showcase,.visit-in { gap:24px; } .showcase p { margin:13px 0; }
   .showcase { padding-block:32px; } .showcase img { aspect-ratio:1.6; object-fit:cover; }
   .footer-in { flex-wrap:wrap; gap:6px 12px; justify-content:flex-start; } .footer-in>a:last-child { margin-left:auto; }
   .crumb { margin-top:15px; } .detail-page .intro { padding:15px 0 22px; } .detail-page h1 { font-size:clamp(2.35rem,9.5vw,3.4rem); }
