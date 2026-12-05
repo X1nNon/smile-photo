@@ -90,6 +90,7 @@ if(product){
 if(order.dataset.kind==='prints'){
   order.addEventListener('change',updatePrintPreview);updatePrintPreview();
   const picker=document.querySelector('#local-photo'),reset=document.querySelector('#reset-photo');
+  const more=order.querySelector('#more-photos'),tools=order.querySelector('.file-tools');
   const strip=document.querySelector('#print-strip'),photo=document.querySelector('#sample-photo');
   const original=photo.getAttribute('src'),message=document.querySelector('#file-status');
   const add=order.querySelector('button[type="submit"]');
@@ -114,32 +115,35 @@ if(order.dataset.kind==='prints'){
       tile.append(see,del);return tile;
     }));
     selectedPhotos=entries.length;updateQuote();
-    strip.hidden=!entries.length;reset.hidden=!entries.length;
+    strip.hidden=tools.hidden=!entries.length;
+    add.formNoValidate=!entries.length;
     add.textContent=entries.length ? 'В корзину · '+photos(entries.length) : 'Выбрать фотографии';
     message.textContent=entries.length ? 'Выбрано: '+photos(entries.length) : '';
     preview(active || entries[0]);
   }
-  reset.onclick=()=>{entries=[];active=null;draw();};
+  more.onclick=()=>picker.click();
+  reset.onclick=()=>{entries=[];active=null;draw();add.focus();};
   picker.onchange=async()=>{
     const files=Array.from(picker.files);picker.value='';if(!files.length)return;
-    picker.disabled=add.disabled=reset.disabled=true;message.textContent='Готовим миниатюры…';
+    picker.disabled=more.disabled=add.disabled=reset.disabled=true;message.textContent='Готовим миниатюры…';
     try {
       if(entries.length+files.length>cartStore.maxLines)throw Error('В одном заказе до '+cartStore.maxLines+' позиций.');
       const {ready,warning}=await preparePhotos(files,text=>{message.textContent=text;});
       entries.push(...ready);active=ready[0];draw();if(warning)message.textContent=warning;
     } catch(e){message.textContent=e.message;}
-    finally{picker.disabled=add.disabled=reset.disabled=false;}
+    finally{picker.disabled=more.disabled=add.disabled=reset.disabled=false;}
   };
   order.onsubmit=async event=>{
     event.preventDefault();if(!entries.length){picker.click();return;}
-    add.disabled=picker.disabled=reset.disabled=true;
+    add.disabled=picker.disabled=more.disabled=reset.disabled=true;
     try {
       await addPrints(entries,printRows(),quantity.value,order.dataset.title);
       entries=[];active=null;draw();
     } catch(e){message.textContent=e.message;}
-    finally{add.disabled=picker.disabled=reset.disabled=false;}
+    finally{add.disabled=picker.disabled=more.disabled=reset.disabled=false;}
   };
   draw();
+  add.hidden=false;
 }
 
 order.addEventListener('input',updateQuote);

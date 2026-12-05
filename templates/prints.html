@@ -8,7 +8,7 @@
       <span class="print-measure measure-x" aria-hidden="true">15 см</span><span class="print-measure measure-y" aria-hidden="true">10 см</span>
     </figure></div>
       <div class="example-caption"><strong id="sample-size">10 × 15 см</strong><span id="sample-paper">Матовая бумага</span></div>
-      <div id="print-strip" class="print-strip" hidden></div><div class="file-tools"><label class="file-pick">Выбрать фотографии<input type="file" multiple id="local-photo" accept="image/jpeg,image/png,image/webp"></label><button class="plain-button" id="reset-photo" type="button" hidden>Очистить выбор</button><small>Можно выбрать несколько файлов сразу: JPG, PNG или WebP.</small></div><p class="file-status" role="status" id="file-status"></p>
+      <div id="print-strip" class="print-strip" hidden></div>
     </div>
     <form class="product-form" id="order" data-kind="prints" data-title="{{field('prints','title')}}">
       <h2>Параметры печати</h2><p>{{field("prints","detail")}} Снимки одного формата на одинаковой бумаге считаются вместе.</p>
@@ -16,7 +16,17 @@
       <div class="input-row"><label>Бумага<select id="paper"><option>Матовая</option><option>Глянцевая</option><option>Сатиновая</option></select></label><label>Ориентация<select id="orientation"><option value="wide">Альбомная</option><option value="tall">Книжная</option></select></label></div>
       <label class="field-label print-qty" for="quantity">Копий каждого снимка</label><input id="quantity" type="number" value="1" min="1" max="9999" step="1" required>
       <div class="quote-row"><span>Стоимость печати</span><strong id="item-price">{{field("prints","price")}}</strong></div><p class="price-note" id="quote-note"></p>{% include "tiers.html" %}
-      <button class="action" type="submit" id="add-prints">Добавить в корзину</button><noscript><a href="https://vk.me/club242142069">Заказать в салоне</a></noscript>
+      <input type="file" id="local-photo" accept="image/jpeg,image/png,image/webp" multiple hidden>
+      <button class="action" type="submit" id="add-prints" aria-describedby="photo-formats" hidden>Выбрать фотографии</button>
+      <div class="photo-feedback">
+        <small id="photo-formats">Можно выбрать несколько файлов сразу: JPG, PNG или WebP.</small>
+        <p class="file-status" role="status" id="file-status"></p>
+        <div class="file-tools" hidden>
+          <button class="plain-button" id="more-photos" type="button">Добавить ещё фото</button>
+          <button class="plain-button" id="reset-photo" type="button">Очистить выбор</button>
+        </div>
+      </div>
+      <noscript><a href="https://vk.me/club242142069">Заказать в салоне</a></noscript>
     </form>
   </div></div>
 {% endblock %}

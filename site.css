@@ -3,7 +3,7 @@
 .skip { position:absolute; top:0; left:1rem; z-index:5; padding:10px 16px; transform:translateY(-115%); background:var(--paper); }
 .skip:focus { transform:none; }
 .topbar { border-bottom:1px solid var(--line); }
-.topbar-in,.footer-in,.main-nav,.top-chat,.hero-actions,.locality,.visit-actions,.file-tools,.example-caption { display:flex; align-items:center; }
+.topbar-in,.footer-in,.main-nav,.top-chat,.hero-actions,.locality,.visit-actions,.example-caption { display:flex; align-items:center; }
 .topbar-in { min-height:80px; justify-content:space-between; gap:20px; }
 .brand,.main-nav a,.top-chat,.service-link { text-decoration:none; }
 .brand:hover,.top-chat:hover,.service-link:hover { text-decoration:none; }
@@ -131,13 +131,11 @@
 .measure-x { top:calc(100% + 8px); left:0; width:100%; }
 .measure-y { right:calc(100% + 8px); top:0; height:100%; writing-mode:vertical-rl; transform:rotate(180deg); }
 .print-measure::before,.print-measure::after { content:""; flex:1; border-block-start:1px solid var(--line); }
-.file-tools { justify-content:flex-start; flex-wrap:wrap; gap:4px 15px; margin-top:12px; }
-.file-tools small { flex-basis:100%; color:var(--muted); font-size:.78rem; }
-.file-pick,.plain-button { cursor:pointer; font-size:.92rem; color:var(--ink); font-weight:650; }
-.file-pick { display:inline-flex; align-items:center; padding:9px 13px; position:relative; border:1px solid var(--line); border-radius:7px; }
-.file-pick:focus-within { outline:3px solid var(--ring); }
-.file-pick input { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer; }
-.plain-button { background:none; border:0; text-decoration:underline; }
+.photo-feedback { margin-top:6px; }
+.photo-feedback small { color:var(--muted); font-size:.78rem; }
+.file-tools:not([hidden]) { display:flex; flex-wrap:wrap; gap:4px 15px; margin-top:6px; }
+.plain-button { cursor:pointer; font-size:.92rem; color:var(--ink); font-weight:650; background:none; border:0; text-decoration:underline; }
+.product-form .action[hidden],.print-strip[hidden] { display:none; }
 .file-status { font-size:.85rem; color:var(--muted); }
 .product-form { min-width:0; align-self:stretch; padding:clamp(23px,3vw,46px); border-left:1px solid var(--line); display:flex; flex-direction:column; justify-content:center; }
 .product-form h2,.help-note h2 { margin:0 0 14px; font-size:clamp(1.45rem,2.6vw,2rem); }
