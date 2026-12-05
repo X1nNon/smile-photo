@@ -238,5 +238,18 @@
 .tier-guide summary { cursor:pointer; font-weight:650; }
 .tier-guide dl { display:grid; grid-template-columns:1fr auto; gap:.4rem 1rem; margin:.75rem 0; }
 .tier-guide dd { margin:0; font-variant-numeric:tabular-nums; }
+.print-rates { margin:0 17px 18px; padding-top:16px; border-top:1px solid var(--line); }
+.print-rates h2 { margin:0 0 8px; font-size:1.12rem; line-height:1.3; }
+.print-rates dl { display:grid; grid-template-columns:1fr auto; margin:0; font-variant-numeric:tabular-nums; }
+.print-rates dt,.print-rates dd { margin:0; padding:8px 0; }
+.print-rates dt { color:var(--muted); }
+.print-rates dd { font-weight:650; text-align:right; }
+.print-rates dt:not(:first-of-type),.print-rates dd:not(:first-of-type) { border-top:1px solid var(--line); }
+@media (width > 700px) {
+  .print-editor { grid-template-rows:1fr auto; }
+  .print-editor .example-panel { display:flex; flex-direction:column; }
+  .print-editor .sample-board { flex:1 0 auto; }
+  .print-editor .product-form { grid-area:1 / 2 / 3 / 3; }
+}
 .line-price { display:block; font-weight:650; font-variant-numeric:tabular-nums; }
 @media (max-width:640px) { .brand-icon { width:46px; height:46px; } .topbar .brand-type { display:block; font-size:.88rem; } }
