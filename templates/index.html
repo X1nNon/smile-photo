@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block content %}
-{% macro tile(url, image, name, detail) -%}
+{% macro tile(url, image, name, detail, width=600, height=399) -%}
 <a class="catalog-tile" href="{{url}}">
-  <span class="tile-picture"><img loading="lazy" src="{{image}}" alt="" width="600" height="399"></span>
+  <span class="tile-picture"><img loading="lazy" src="{{image}}" alt="" width="{{width}}" height="{{height}}"></span>
   <span class="tile-info"><strong>{{name}}</strong><span>{{detail}}</span></span>
 </a>
 {%- endmacro %}
@@ -31,7 +31,7 @@
         <div class="document-actions"><strong class="document-price">{{field("document","price")}}</strong><span class="document-link">Выбрать комплект</span></div>
       </a>
       <div class="catalog-grid">
-        {{ tile('prints.html','assets/canal-640.webp',field('prints','title'),field('prints','price')) }}
+        {{ tile('prints.html','assets/canal-640.webp',field('prints','title'),field('prints','price'),640,427) }}
         {% set copy_images = {'copy':'copy','scan':'scan','laminate':'laminate','binding':'binding'} %}
         {% if wp_build %}
         <?php $pictures = ['copy'=>'copy','scan'=>'scan','laminate'=>'laminate','binding'=>'binding']; ?>
@@ -45,34 +45,32 @@
         {{ tile('copies.html?service='+item.id,'assets/'+copy_images.get(item.id,'copy')+'-service.webp',item.title,item.price) }}
         {% endfor %}
         {% endif %}
-        {{ tile('gifts.html','assets/gifts-640.webp','Кружки и футболки','Печать по вашему макету') }}
+        {{ tile('gifts.html','assets/gifts-640.webp','Кружки и футболки','Печать по вашему макету',640,480) }}
       </div>
     </div>
   </section>
 </div>
 <section class="order-help" id="before-order" aria-labelledby="order-help-title"><div class="page order-help-layout">
   <h2 id="order-help-title">Часто задаваемые <em>вопросы</em></h2>
-  <div>
-    <div class="order-questions">
-      <details open>
-        <summary>Будет ли скидка, если фотографии разные?</summary>
-        <p>Да. Скидка действует от 10 отпечатков одного размера на одинаковой бумаге. На каждом может быть свой снимок.</p>
-      </details>
-      <details>
-        <summary>Какие файлы подойдут для фотопечати?</summary>
-        <p>Подойдут JPG, PNG и WebP. Можно выбрать сразу несколько снимков с телефона или компьютера.</p>
-      </details>
-      <details>
-        <summary>Можно ли получить фото на документы в электронном виде?</summary>
-        <p>Да. Выберите «Файл», чтобы получить цифровой снимок, или «Оба варианта», если нужны ещё и отпечатки.</p>
-      </details>
-      <details>
-        <summary>Сколько фотографий входит в комплект на визу?</summary>
-        <p>В комплект входят четыре отпечатка.</p>
-      </details>
-    </div>
-    <p class="faq-contact">Остались вопросы? <a class="ask-salon" href="https://vk.me/club242142069">Написать в ВК</a></p>
+  <div class="order-questions">
+    <details open>
+      <summary>Будет ли скидка, если фотографии разные?</summary>
+      <p>Да. Скидка действует от 10 отпечатков одного размера на одинаковой бумаге. На каждом может быть свой снимок.</p>
+    </details>
+    <details>
+      <summary>Какие файлы подойдут для фотопечати?</summary>
+      <p>Подойдут JPG, PNG и WebP. Можно выбрать сразу несколько снимков с телефона или компьютера.</p>
+    </details>
+    <details>
+      <summary>Можно ли получить фото на документы в электронном виде?</summary>
+      <p>Да. Выберите «Файл», чтобы получить цифровой снимок, или «Оба варианта», если нужны ещё и отпечатки.</p>
+    </details>
+    <details>
+      <summary>Сколько фотографий входит в комплект на визу?</summary>
+      <p>В комплект входят четыре отпечатка.</p>
+    </details>
   </div>
+  <p class="faq-contact">Остались вопросы? <a class="ask-salon" href="https://vk.me/club242142069">Написать в ВК</a></p>
 </div></section>
 <section class="showcase page"><img loading="lazy" src="assets/gifts-1080.webp" srcset="assets/gifts-640.webp 640w, assets/gifts-1080.webp 1080w" sizes="(max-width:700px) 95vw, 53vw" width="1080" height="810" alt="Пример переноса одного рисунка на кружку и белую футболку"><div><h2>Ваш рисунок<br><em>на футболке</em></h2><p>Можно напечатать один экземпляр. Выберите рисунок для груди или спины, а размер и расположение принта обсудите с салоном.</p><a class="action" href="gifts.html">Посмотреть варианты</a></div></section>
 <section id="contacts" class="visit"><div class="page visit-in">
