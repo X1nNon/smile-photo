@@ -73,21 +73,26 @@
   <p class="faq-contact">Остались вопросы? <a class="ask-salon" href="https://vk.me/club242142069">Написать в ВК</a></p>
 </div></section>
 <section class="showcase page"><img loading="lazy" src="assets/gifts-1080.webp" srcset="assets/gifts-640.webp 640w, assets/gifts-1080.webp 1080w" sizes="(max-width:700px) 95vw, 53vw" width="1080" height="810" alt="Пример переноса одного рисунка на кружку и белую футболку"><div><h2>Ваш рисунок<br><em>на футболке</em></h2><p>Можно напечатать один экземпляр. Выберите рисунок для груди или спины, а размер и расположение принта обсудите с салоном.</p><a class="action" href="gifts.html">Посмотреть варианты</a></div></section>
-<section id="contacts" class="visit"><div class="page visit-in">
-  <div><p class="contact-label">Контакты фотосалона</p><h2>Проспект Славы,<br><em>30 к1</em></h2><p>Санкт-Петербург, Фрунзенский район, Купчино</p>
+<section id="contacts" class="visit" aria-label="Контакты фотосалона"><div class="page visit-in">
+  <div class="visit-details">
+    <p class="visit-city">{{ui_icon('pin')}}Санкт-Петербург</p>
+    <h2>Проспект Славы,&nbsp;30&nbsp;к1</h2>
+    <p class="visit-district">Купчино, Фрунзенский район</p>
+    <a class="route-link" href="https://yandex.ru/maps/?rtext=~59.858359%2C30.387329">{{ui_icon('route')}}Построить маршрут</a>
+    <div class="visit-hours">
+      {{ui_icon('hours')}}<p><strong>Пн–пт, 09:00–16:30</strong><br>Суббота и воскресенье — выходные</p>
+    </div>
     <address class="contact-list">
-      <a class="contact-method" href="tel:+79668208000"><span class="contact-icon">{{ui_icon('phone')}}</span><span><small>Телефон</small><strong>+7 966 820-80-00</strong></span></a>
-      <a class="contact-method" href="mailto:fotosmile30@bk.ru"><span class="contact-icon">{{ui_icon('mail')}}</span><span><small>Почта</small><strong>fotosmile30@bk.ru</strong></span></a>
-      <a class="contact-method" href="https://vk.me/club242142069"><span class="contact-icon contact-vk">{{ui_icon('vk')}}</span><span><small>ВКонтакте</small><strong>Написать в ВК</strong></span></a>
-      <div class="contact-method"><span class="contact-icon">{{ui_icon('hours')}}</span><span><small>Часы работы</small><strong>Пн–пт 09:00–16:30</strong><small>Сб и вс — выходные</small></span></div>
+      <a class="visit-phone" href="tel:+79668208000">{{ui_icon('phone')}}+7 966 820-80-00</a>
+      <div class="visit-messages">
+        <a href="mailto:fotosmile30@bk.ru">{{ui_icon('mail')}}fotosmile30@bk.ru</a>
+        <a href="https://vk.me/club242142069">{{ui_icon('vk')}}Написать в ВК</a>
+      </div>
     </address>
   </div>
   <div class="visit-map">
     <iframe title="Яндекс Карты: Санкт-Петербург, проспект Славы, 30 к1" loading="lazy" allowfullscreen src="https://yandex.ru/map-widget/v1/?ll=30.387329%2C59.858359&amp;z=17&amp;pt=30.387329%2C59.858359%2Cpm2rdm"></iframe>
-    <div class="visit-actions">
-      <a class="map-button route-button" href="https://yandex.ru/maps/?rtext=~59.858359%2C30.387329">{{ui_icon('route')}}Построить маршрут</a>
-      <a class="map-button" href="https://yandex.ru/maps/2/saint-petersburg/house/prospekt_slavy_30k1/Z0kYdQ9nSkcOQFtjfXR0eX9mbA%3D%3D/">{{ui_icon('map')}}Открыть в Яндекс Картах</a>
-    </div>
+    <a class="map-link" href="https://yandex.ru/maps/2/saint-petersburg/house/prospekt_slavy_30k1/Z0kYdQ9nSkcOQFtjfXR0eX9mbA%3D%3D/">{{ui_icon('map')}}Открыть в Яндекс Картах</a>
   </div>
 </div></section>
 {% endblock %}
