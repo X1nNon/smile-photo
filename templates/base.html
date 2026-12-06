@@ -1,4 +1,5 @@
 {% macro ui_icon(name) -%}<svg class="icon" aria-hidden="true" focusable="false"><use href="#{{name}}"/></svg>{%- endmacro %}
+{% macro max_link() -%}<a href="https://max.ru/u/f9LHodD0cOI0PeLhtrSgj7crBSA5mcPfwmcEh2uSPM7_sMqraUEqNVPmTL8">{{ui_icon('chat')}}Написать в MAX</a>{%- endmacro %}
 <!doctype html>
 <html lang="ru"><head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
@@ -31,6 +32,7 @@
       <a href="tel:+79668208000">{{ui_icon('phone')}}+7 966 820-80-00</a>
       <a href="mailto:fotosmile30@bk.ru">{{ui_icon('mail')}}fotosmile30@bk.ru</a>
       <a href="https://vk.me/club242142069">{{ui_icon('vk')}}Написать в ВК</a>
+      {{max_link()}}
     </div>
     <div class="footer-bottom"><a href="./#contacts">Как нас найти</a><a href="./#before-order">Частые вопросы</a>
       {% if wp_build %}<?php if (current_user_can('manage_options')): ?><a href="<?= esc_url(admin_url('admin.php?page=smile-orders')) ?>">Заказы Smile</a><?php endif; ?>{% endif %}
