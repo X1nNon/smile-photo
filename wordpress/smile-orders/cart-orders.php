@@ -20,7 +20,11 @@ function smile_cart_submit(WP_REST_Request $request) {
         $phone = trim($args['phone'] ?? '');
         if ($customer_name === '') return smile_order_error('Укажите имя.');
         if (!is_email($contact)) return smile_order_error('Укажите адрес электронной почты.');
-        if ($phone !== '' && !preg_match('/^\+?[0-9]{7,15}$/D',preg_replace('/[\s()\-]/','',$phone))) return smile_order_error('Проверьте номер телефона.');
+        $number = preg_replace('/[\s()\-]/', '', $phone);
+        if (!preg_match('/^(?:\+7|[78])?([0-9]{3})([0-9]{3})([0-9]{2})([0-9]{2})$/D', $number, $groups)) {
+            return smile_order_error('Введите полный номер телефона, например +7 (999) 123-45-67.');
+        }
+        $phone = "+7 ({$groups[1]}) {$groups[2]}-{$groups[3]}-{$groups[4]}";
     } else {
         $contact=sanitize_text_field($args['contact'] ?? '');
         if (!preg_match('/^\+?[0-9]{7,15}$/D',preg_replace('/[\s()\-]/','',$contact)) && !is_email($contact)) return smile_order_error('Укажите телефон или почту.');

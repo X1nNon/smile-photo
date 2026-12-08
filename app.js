@@ -161,7 +161,7 @@ function renderBasket(cart) {
     const legacyContact = cart.pending.contact || '';
     customerName.value = cart.pending.customer_name || '';
     customerEmail.value = cart.pending.email ?? (legacyContact.includes('@') ? legacyContact : '');
-    customerPhone.value = cart.pending.phone ?? (legacyContact.includes('@') ? '' : legacyContact);
+    customerPhone.value = formatOrderPhone(cart.pending.phone ?? (legacyContact.includes('@') ? '' : legacyContact));
     orderNote.value = cart.pending.note;
   }
 }
@@ -281,7 +281,49 @@ dialog.onclick=e=>{
   if(e.target===dialog && (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom))closeOrder();
 };
 document.querySelector('#receipt-back').onclick=closeOrder;
-for (const field of [customerName,customerEmail,customerPhone]) field.oninput=()=>field.setCustomValidity('');
+for (const field of [customerName,customerEmail]) field.oninput=()=>field.setCustomValidity('');
+
+function formatOrderPhone(value) {
+  const raw = value.trim();
+  if (!raw || raw === '+') return raw;
+  if (!/^\+?[\d\s()-]+$/.test(raw) || (raw.startsWith('+') && !raw.startsWith('+7'))) return raw;
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return '';
+  const hasPrefix = raw.startsWith('+7') || (digits.length !== 10 && /^[78]/.test(digits));
+  const local = hasPrefix ? digits.slice(1) : digits;
+  if (local.length > 10) return raw;
+  let formatted = '+7';
+  if (local.length) formatted += ' (' + local.slice(0, 3);
+  if (local.length >= 4) formatted += ') ' + local.slice(3, 6);
+  if (local.length >= 7) formatted += '-' + local.slice(6, 8);
+  if (local.length >= 9) formatted += '-' + local.slice(8);
+  return formatted;
+}
+customerPhone.addEventListener('input', () => {
+  customerPhone.setCustomValidity('');
+  const raw = customerPhone.value, formatted = formatOrderPhone(raw);
+  if (raw === formatted) return;
+  // Count digits from the right so edits in the middle stay beside the same digit.
+  const digitsAfter = raw.slice(customerPhone.selectionStart).replace(/\D/g, '').length;
+  customerPhone.value = formatted;
+  let caret = formatted.length, remaining = digitsAfter;
+  while (remaining && caret > 0) {
+    if (/\d/.test(formatted[--caret])) remaining--;
+  }
+  customerPhone.setSelectionRange(caret, caret);
+});
+customerPhone.addEventListener('beforeinput', event => {
+  const {value, selectionStart: start, selectionEnd: end} = customerPhone;
+  if (start !== end) return;
+  // Delete the adjacent digit when the caret is next to a mask separator.
+  if (event.inputType === 'deleteContentBackward') {
+    const match = value.slice(0, start).match(/\d[ ()-]+$/);
+    if (match) customerPhone.setSelectionRange(start - match[0].length, start);
+  } else if (event.inputType === 'deleteContentForward') {
+    const match = value.slice(start).match(/^[ ()-]+\d/);
+    if (match) customerPhone.setSelectionRange(start, start + match[0].length);
+  }
+});
 async function postOrder(url,body) {
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),90000);
@@ -323,10 +365,10 @@ async function sendOrder(cart) {
 checkout.onsubmit=async event=>{
   event.preventDefault();if(busy)return;
   if (!orderConsent.reportValidity()) return;
-  const name=customerName.value.trim(), email=customerEmail.value.trim(), phone=customerPhone.value.trim(), note=orderNote.value.trim();
+  const name=customerName.value.trim(), email=customerEmail.value.trim(), phone=formatOrderPhone(customerPhone.value), note=orderNote.value.trim();
   customerName.setCustomValidity(name ? '' : 'Укажите имя.');
   customerEmail.setCustomValidity(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? '' : 'Укажите адрес электронной почты.');
-  customerPhone.setCustomValidity(!phone || /^\+?\d{7,15}$/.test(phone.replace(/[()\s-]/g,'')) ? '' : 'Проверьте номер телефона.');
+  customerPhone.setCustomValidity(/^\+7 \(\d{3}\) \d{3}-\d{2}-\d{2}$/.test(phone) ? '' : 'Введите полный номер телефона, например +7 (999) 123-45-67.');
   if (!checkout.reportValidity()) return;
   const original=submitOrder.textContent, error=document.querySelector('#submit-error');
   busy=true;checkout.inert=true;error.textContent='';
