@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page detail-page">
+  {% include "crumb.html" %}
+  <article class="legal-text">
+    <h1>{{ title }}</h1>
+    {% block legal_text %}{% endblock %}
+  </article>
+</div>
+{% endblock %}

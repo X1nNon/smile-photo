@@ -60,6 +60,12 @@
       <label class="checkout-label" for="order-note">Комментарий <small>по желанию</small></label>
       <textarea id="order-note" rows="2" maxlength="1000" placeholder="Например, к какой дате нужны отпечатки"></textarea>
       <p class="checkout-help mode-note">Салон согласует с вами цену и срок до оплаты.</p>
+      <div class="order-consent">
+        <input type="checkbox" id="order-consent" name="consent" required autocomplete="off" value="{% if wp_build %}<?= esc_attr(SMILE_CONSENT_VERSION) ?>{% else %}2026-12-08{% endif %}">
+        <div><label for="order-consent">Даю согласие на обработку моих персональных данных для выполнения заказа.</label>
+          <div class="consent-links"><a href="consent.html" target="_blank" rel="noopener">Текст согласия</a><a href="privacy.html" target="_blank" rel="noopener">Политика конфиденциальности</a></div>
+        </div>
+      </div>
       <p class="field-error" id="submit-error" role="alert"></p>
       <button class="action" id="checkout-submit" type="submit">{% if orders_endpoint %}Отправить заказ{% else %}Сохранить заказ{% endif %}</button>
     </form>

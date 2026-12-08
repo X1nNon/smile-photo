@@ -82,7 +82,7 @@ function smile_cart_submit(WP_REST_Request $request) {
     $recent=$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $table WHERE sender = %s AND created >= %s",$sender,gmdate('Y-m-d H:i:s',time()-600)));
     if ((int)$recent>=8) return smile_order_error('Много заказов подряд. Попробуйте позже.',429);
     $order=['ticket'=>$ticket,'digest'=>$digest,'created'=>current_time('mysql',true),'sender'=>$sender,
-        'service'=>count($items)===1?$items[0]['service']:'Общий заказ','details'=>wp_json_encode(['items'=>$items],JSON_UNESCAPED_UNICODE),
+        'service'=>count($items)===1?$items[0]['service']:'Общий заказ','details'=>wp_json_encode(['items'=>$items,'consent'=>SMILE_CONSENT_VERSION],JSON_UNESCAPED_UNICODE),
         'contact'=>$contact,'note'=>$note,'file_name'=>'','file_type'=>$staged?'smile/album':'smile/cart','file_data'=>$staged?'':wp_json_encode($files,JSON_UNESCAPED_SLASHES)];
     unset($files);
     $restore=$wpdb->suppress_errors(true);

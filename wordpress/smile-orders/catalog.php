@@ -205,13 +205,13 @@ add_action('admin_post_smile_save_catalog',function () {
     wp_safe_redirect(admin_url('admin.php?page=smile-catalog&saved=1'));exit;
 });
 
-// The plugin supplies the five public pages on the dedicated salon WordPress installation.
+// The plugin supplies the public pages on the dedicated salon WordPress installation.
 add_action('template_redirect',function () {
     if (is_admin() || wp_doing_ajax() || is_feed() || is_preview() || is_embed()) return;
     $page=isset($_GET['smile_page']) ? sanitize_key(wp_unslash($_GET['smile_page'])) : '';
     if (!$page && !is_front_page()) return;
     $page=$page ?: 'index';
-    if (!in_array($page,['index','documents','prints','copies','gifts'],true)) return;
+    if (!in_array($page,['index','documents','prints','copies','gifts','privacy','consent'],true)) return;
     $template=__DIR__.'/site/'.$page.'.php';
     if (!is_file($template)) return;
     $catalog=smile_catalog();

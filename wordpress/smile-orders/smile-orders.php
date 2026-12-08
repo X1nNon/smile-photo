@@ -2,10 +2,11 @@
 /**
  * Plugin Name: Заказы фотосалона Smile
  * Description: Принимает состав заказа и макет с сайта. Файлы доступны только из админки.
- * Version: 2.5.0
+ * Version: 2.6.0
  * Requires PHP: 8.0
  */
 defined('ABSPATH') || exit;
+const SMILE_CONSENT_VERSION = '2026-12-08';
 require_once __DIR__ . '/catalog.php';
 require_once __DIR__ . '/cart-orders.php';
 require_once __DIR__ . '/artwork.php';
@@ -125,6 +126,7 @@ function smile_order_submit(WP_REST_Request $request) {
     if ((int) $count >= 8) return smile_order_error('Много заказов подряд. Попробуйте через несколько минут.', 429);
 
     // Store the order and its attachment in one private row, never in the public media library.
+    $details[] = ['Согласие на обработку данных', 'Дано, редакция ' . SMILE_CONSENT_VERSION];
     $old_setting = $wpdb->suppress_errors(true);
     $inserted = $wpdb->insert($table, [
         'ticket' => $ticket, 'digest' => $digest, 'created' => current_time('mysql', true),
@@ -151,7 +153,11 @@ add_action('rest_api_init', function () {
         $origin = rtrim($request->get_header('origin') ?? '', '/');
         $site = wp_parse_url(home_url('/'));
         $expected = $site['scheme'] . '://' . $site['host'] . (isset($site['port']) ? ':' . $site['port'] : '');
-        return $request->get_header('x_smile_order') === '1' && (!$origin || $origin === $expected);
+        if ($request->get_header('x_smile_order') !== '1' || ($origin && $origin !== $expected)) return false;
+        if (($request->get_body_params()['consent'] ?? null) !== SMILE_CONSENT_VERSION) {
+            return smile_order_error('Для отправки заказа нужно согласие на обработку персональных данных. Обновите страницу и поставьте отметку в форме.');
+        }
+        return true;
     };
     register_rest_route('smile/v1', '/orders', ['methods'=>'POST','callback'=>'smile_order_submit','permission_callback'=>$permission]);
     register_rest_route('smile/v2', '/orders', ['methods'=>'POST','callback'=>'smile_cart_submit','permission_callback'=>$permission]);
@@ -178,6 +184,7 @@ function smile_orders_admin() {
         if (isset($details['items'])) {
             echo '</ul>';
             smile_cart_admin_items($row->id, $details['items']);
+            if (isset($details['consent'])) echo '<p>Согласие на обработку данных дано при отправке заказа. Редакция ' . esc_html($details['consent']) . '.</p>';
         } else {
             foreach ($details as [$label, $value]) echo '<li>' . esc_html($label . ': ' . $value) . '</li>';
             echo '</ul>';

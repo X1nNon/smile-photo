@@ -11,6 +11,7 @@ const upload = document.querySelector('#design-file');
 const replyTo = document.querySelector('#reply-to');
 const orderNote = document.querySelector('#order-note');
 const submitOrder = document.querySelector('#checkout-submit');
+const orderConsent = document.querySelector('#order-consent');
 const cartButton = document.querySelector('#open-cart');
 const mobileBar = document.querySelector('.mobile-order-bar');
 const live = Boolean(checkout.dataset.endpoint);
@@ -258,6 +259,7 @@ for(const button of document.querySelectorAll('.checkout-next')) button.onclick=
     const cart=await cartStore.read();if(!cart.items.length)return openBasket();
     document.querySelector('.mini-reel').replaceChildren(...cart.items.slice(0,4).map(x=>artwork(x,'reel-frame')));
     document.querySelector('#review-summary').textContent=orderTotals(cart).map(([label,value])=>label+' · '+value).concat(estimateLabel(priceOrder(cart.items))).join('\n');
+    orderConsent.checked=false;
     document.querySelector('#submit-error').textContent='';view(checkout,'Оформление заказа');
   } catch {cartError('Не удалось открыть заказ.');}
 };
@@ -279,6 +281,7 @@ async function postOrder(url,body) {
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),90000);
   try {
+    body.set('consent',orderConsent.value);
     const response=await fetch(url,{method:'POST',body,credentials:'omit',headers:{'X-Smile-Order':'1'},signal:controller.signal});
     const result=await response.json();
     if(!response.ok)throw Error(result.message || 'Не удалось передать заказ.');
@@ -314,6 +317,7 @@ async function sendOrder(cart) {
 }
 checkout.onsubmit=async event=>{
   event.preventDefault();if(busy)return;
+  if (!orderConsent.reportValidity()) return;
   const contact=replyTo.value.trim(),note=orderNote.value.trim();
   if((live||contact) && !(/^\+?\d{7,15}$/.test(contact.replace(/[()\s-]/g,'')) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact))){
     replyTo.setCustomValidity('Укажите телефон или электронную почту.');replyTo.reportValidity();return;
@@ -346,6 +350,7 @@ checkout.onsubmit=async event=>{
       const sent=new Set(cart.items.map(item=>item.id));
       const updated=await cartStore.update(b=>{b.items=b.items.filter(item=>!sent.has(item.id));b.pending=null;});showBadge(updated);checkout.reset();
     }
+    orderConsent.checked=false;
     view(receipt,live?'Заказ '+reference+' принят':'Заказ сохранён');
   } catch(e){error.textContent=e instanceof TypeError || e instanceof SyntaxError || e.name==='AbortError'?'Нет подтверждения. Проверьте соединение и повторите попытку.':e.message;}
   finally{busy=false;checkout.inert=false;submitOrder.textContent=original;}
@@ -362,13 +367,22 @@ if (bench) {
   function updateCard() {
     const mode = bench.querySelector('input[name="format"]:checked').value;
     bench.dataset.format = mode;
-    const sample = documentSamples.get(doc.value) || {key:'generic',portrait:'portrait.webp',legend:'Фотосалон Smile',title:doc.value};
-    if (stage.dataset.sample !== sample.key || sample.key === 'generic') {
-      stage.dataset.sample = sample.key;
+    if (stage.dataset.document !== doc.value) {
+      const sample = documentSamples.get(doc.value) || {portrait:'portrait.webp'};
+      stage.dataset.document = doc.value;
+      stage.dataset.sample = sample.key || (sample.size ? 'size' : 'generic');
       for (const img of stage.querySelectorAll('.sample-portrait img,.digital img')) img.src = sampleAssets + sample.portrait;
-      stage.querySelector('.cover-legend').textContent = sample.legend;
-      stage.querySelector('.cover-name').textContent = sample.title;
-      stage.querySelector('.cover-emblem use').setAttribute('href','#cover-' + (sample.key === 'generic' ? 'student' : sample.key));
+      const cover = stage.querySelector('.document-art');
+      cover.hidden = !sample.key;
+      if (sample.key) cover.src = sampleAssets + 'documents/' + sample.key + '-scene.webp';
+      const label = stage.querySelector('.size-note');
+      label.hidden = !sample.size;
+      if (sample.size) {
+        const [width,height] = sample.size;
+        stage.style.setProperty('--photo-ratio', width + ' / ' + height);
+        stage.style.setProperty('--print-width', (24 + width / 9) + '%');
+        label.querySelector('strong').textContent = width + ' × ' + height;
+      }
     }
     document.querySelector('#result-document').textContent = doc.value;
     document.querySelector('#result-format').textContent = formats[mode];

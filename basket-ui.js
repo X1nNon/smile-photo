@@ -36,12 +36,18 @@ const giftSamples = new Map([
 ]);
 const giftCollection = {image:'gifts-1080.webp',caption:'Пример принта',alt:'Петербургский пейзаж на сувенирах Smile'};
 const documentSamples = new Map([
-  ['Паспорт РФ', {key:'domestic', portrait:'portrait.webp', legend:'Российская Федерация', title:'Паспорт'}],
-  ['Загранпаспорт', {key:'international', portrait:'documents/international.webp', legend:'Российская Федерация', title:'Загранпаспорт'}],
-  ['Виза', {key:'visa', portrait:'documents/visa.webp', legend:'Виза', title:'Visa'}],
-  ['Студенческий билет', {key:'student', portrait:'documents/student.webp', legend:'Удостоверение', title:'Студенческий билет'}],
-  ['Медкнижка', {key:'medical', portrait:'documents/medical.webp', legend:'Личная', title:'Медицинская книжка'}],
-  ['Военный билет', {key:'military', portrait:'documents/military.webp', legend:'Российская Федерация', title:'Военный билет'}],
+  ['Паспорт РФ', {key:'domestic', portrait:'portrait.webp'}],
+  ['Загранпаспорт', {key:'international', portrait:'documents/international.webp'}],
+  ['Виза', {key:'visa', portrait:'documents/visa.webp'}],
+  ['Студенческий билет', {key:'student', portrait:'documents/student.webp'}],
+  ['Медкнижка', {key:'medical', portrait:'documents/medical.webp'}],
+  ['Военный билет', {key:'military', portrait:'documents/military.webp'}],
+  ['Пенсионное удостоверение', {key:'pension', portrait:'documents/pension.webp'}],
+  ['Служебное удостоверение', {key:'staff', portrait:'documents/staff.webp'}],
+  ['30 × 40 мм', {size:[30,40], portrait:'documents/student.webp'}],
+  ['40 × 60 мм', {size:[40,60], portrait:'documents/staff.webp'}],
+  ['60 × 90 мм', {size:[60,90], portrait:'documents/medical.webp'}],
+  ['90 × 120 мм', {size:[90,120], portrait:'documents/visa.webp'}],
 ]);
 function photoError(file) {
   if (!file.size || file.size > 8*1024*1024) return 'Нужен непустой файл до 8 МБ.';

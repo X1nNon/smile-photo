@@ -104,6 +104,10 @@ body:has(.checkout[open]) { overflow:hidden; }
 .checkout input[type=text],.checkout textarea,.compact-panel select { font:inherit;width:100%;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink); }
 .checkout textarea { resize:vertical;display:block; }
 .checkout-help.mode-note { margin:12px 0 0; }
+.order-consent { display:flex; align-items:flex-start; gap:10px; margin:16px 0 8px; font-size:.9rem; }
+.order-consent input { flex:none; width:20px; height:20px; margin:2px 0 0; accent-color:var(--basket-accent); }
+.order-consent label { cursor:pointer; }
+.consent-links { display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:5px; font-size:.82rem; color:var(--muted); }
 .field-error { color:#973320;font-size:.88rem;font-weight:650; }
 .field-error:not(:empty) { margin:8px 0; }
 .attach-box { display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px dashed var(--edge);border-radius:8px; }

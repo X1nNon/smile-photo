@@ -35,6 +35,7 @@
       {{max_link()}}
     </div>
     <div class="footer-bottom">
+      <a href="privacy.html">Политика конфиденциальности</a>
       {% if slug != 'index' %}<a href="./#contacts">Как нас найти</a>{% endif %}
       <a href="./#before-order">Частые вопросы</a>
       {% if wp_build %}<?php if (current_user_can('manage_options')): ?><a href="<?= esc_url(admin_url('admin.php?page=smile-orders')) ?>">Заказы Smile</a><?php endif; ?>{% endif %}

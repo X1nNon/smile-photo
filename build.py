@@ -21,6 +21,8 @@ PAGES = [
     ("prints", "Печать фотографий", "Сравните размеры отпечатков и примерьте свой снимок для печати."),
     ("copies", "Печать и сканирование", "Печать документов А4 из файла, сканирование, ламинирование и брошюровка в фотосалоне Smile."),
     ("gifts", "Печать на сувенирах", "Кружки и футболки с вашим рисунком или фотографией на проспекте Славы."),
+    ("privacy", "Политика конфиденциальности", "Как фотосалон Smile обрабатывает и защищает персональные данные."),
+    ("consent", "Согласие на обработку персональных данных", "Условия обработки данных при оформлении заказа в фотосалоне Smile."),
 ]
 env = Environment(loader=FileSystemLoader(ROOT / "templates"), autoescape=select_autoescape(["html"]), undefined=StrictUndefined)
 catalog = json.loads((ROOT / "content/catalog.json").read_text(encoding="utf-8"))
@@ -82,7 +84,7 @@ def page_html(slug, title, description, wordpress=False):
         html = html.replace('="' + name + '"', '="' + asset_url + name + '"')
     home = "<?= esc_url(trailingslashit(home_url())) ?>"
     html = html.replace('href="./', 'href="' + home)
-    html = re.sub(r'href="(documents|prints|copies|gifts)\.html"', lambda m: 'href="' + home + '?smile_page=' + m[1] + '"', html)
+    html = re.sub(r'href="(documents|prints|copies|gifts|privacy|consent)\.html"', lambda m: 'href="' + home + '?smile_page=' + m[1] + '"', html)
     return "<?php defined('ABSPATH') || exit; ?>\n" + version_assets(html)
 
 
