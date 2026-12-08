@@ -34,7 +34,9 @@
       <a href="https://vk.me/club242142069">{{ui_icon('vk')}}Написать в ВК</a>
       {{max_link()}}
     </div>
-    <div class="footer-bottom"><a href="./#contacts">Как нас найти</a><a href="./#before-order">Частые вопросы</a>
+    <div class="footer-bottom">
+      {% if slug != 'index' %}<a href="./#contacts">Как нас найти</a>{% endif %}
+      <a href="./#before-order">Частые вопросы</a>
       {% if wp_build %}<?php if (current_user_can('manage_options')): ?><a href="<?= esc_url(admin_url('admin.php?page=smile-orders')) ?>">Заказы Smile</a><?php endif; ?>{% endif %}
     </div>
   </div></footer>
