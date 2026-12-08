@@ -1,24 +1,6 @@
 const order = document.querySelector('#order');
 const product = document.querySelector('#item');
 const quantity = document.querySelector('#quantity');
-const documentFile = document.querySelector('#a4-file');
-if (documentFile) {
-  const clearFile = document.querySelector('#clear-a4-file');
-  function resetDocument() {
-    documentFile.value = '';
-    documentFile.setCustomValidity('');
-    clearFile.hidden = true;
-  }
-  clearFile.onclick = () => { resetDocument(); documentFile.focus(); };
-  documentFile.onchange = () => {
-    documentFile.setCustomValidity(attachmentError(documentFile.files[0], documentFile.accept));
-    clearFile.hidden = !documentFile.files.length;
-    if (!documentFile.validity.valid) documentFile.reportValidity();
-  };
-  window.addEventListener('smile-item-added', event => {
-    if (event.detail === 'copy') resetDocument();
-  });
-}
 let selectedPhotos = 0;
 function serviceRows() {
   return Array.from(order.querySelectorAll('.item-options:not([hidden]) [data-param]'),field => [field.dataset.param,field.value]);
@@ -72,17 +54,15 @@ const copyPhotoAlts = new Map([
 ]);
 function updateService(){
   const option=product.selectedOptions[0];
-  for(const group of order.closest('.product-editor').querySelectorAll('[data-for-service]'))group.hidden=group.dataset.forService!==option.dataset.id;
-  if (documentFile) {
-    const isCopy = option.value === 'copy';
-    documentFile.disabled = !isCopy;
-    const preview = document.querySelector('.copy-preview');
+  for(const group of order.querySelectorAll('[data-for-service]'))group.hidden=group.dataset.forService!==option.dataset.id;
+  const preview = document.querySelector('.copy-preview');
+  if (preview) {
     const image = preview.querySelector('img');
     const alt = copyPhotoAlts.get(option.value);
     image.src = sampleAssets + (alt ? option.value + '-service.webp' : 'hero-640.webp');
     image.alt = alt || 'Фотоотпечатки и фирменный конверт Smile';
     preview.querySelector('strong').textContent = option.text;
-    preview.querySelector('figcaption span').hidden = !isCopy;
+    preview.querySelector('figcaption span').hidden = option.value !== 'copy';
     order.querySelector('label[for="quantity"]').textContent = option.value === 'binding' ? 'Количество брошюр' : 'Количество листов или экземпляров';
   }
   document.querySelector('#item-detail').textContent=option.dataset.detail;
@@ -103,7 +83,7 @@ if(product){
   updateService();product.onchange=updateService;
   order.onsubmit=event=>{
     event.preventDefault();openCheckout({kind:order.dataset.kind,service:product.selectedOptions[0].text,serviceId:product.selectedOptions[0].dataset.id,quantity:quantity.value,
-      rows:serviceRows(), initialFile:product.value === 'copy' ? documentFile?.files[0] : null});
+      rows:serviceRows()});
   };
 }
 if(order.dataset.kind==='prints'){

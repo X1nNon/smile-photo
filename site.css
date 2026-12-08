@@ -177,7 +177,6 @@
 .page-copies .service-example { justify-content:center; }
 .copy-preview { margin:0; }
 .copy-preview img { display:block; width:100%; height:auto; border-radius:6px; }
-.service-example .document-upload { margin:16px 3px 0; }
 .gift-notes { padding:3px 3px 5px; color:var(--muted); line-height:1.5; font-size:.93rem; }
 .gift-notes p { margin:0 0 9px; }
 .page-gifts #item { margin-bottom:16px; }
@@ -239,11 +238,6 @@
 #open-cart { border:0; cursor:pointer; }
 #cart-count { display:inline-grid; place-items:center; min-width:1.5rem; height:1.5rem; padding:0 .3rem; color:#fff; background:#442e20; border-radius:50%; font-size:.8rem; }
 .item-options[hidden] { display:none; }
-.document-upload { border:1px dashed var(--line); border-radius:8px; padding:13px 15px; background:var(--page); }
-.document-upload input { display:block; width:100%; color:var(--ink); font-size:.9rem; }
-.document-upload input::file-selector-button { padding:8px 13px; border:1px solid var(--line); border-radius:5px; margin-right:9px; color:var(--ink); background:var(--paper); font:inherit; cursor:pointer; }
-.document-upload small { display:block; color:var(--muted); margin-top:6px; font-size:.82rem; }
-.document-upload .plain-button { margin-top:6px; color:var(--muted); font-size:.85rem; }
 .item-options { margin-bottom:14px; }
 .brand-icon { width:56px; height:56px; }
 .brand .brand-type { border:0; margin:0; padding:0; font-weight:740; color:var(--ink); font-size:1.05rem; letter-spacing:-.035em; }

@@ -25,12 +25,6 @@
         <img width="600" height="400" src="assets/copy-service.webp" alt="Принтер с распечатанным листом А4">
         <figcaption class="example-caption"><strong>Печать документов А4</strong><span>210 × 297 мм</span></figcaption>
       </figure>
-      <div class="item-options document-upload" data-for-service="copy" hidden>
-        <label class="field-label" for="a4-file">Файл для печати</label>
-        <input type="file" id="a4-file" form="order" accept=".pdf,.jpg,.jpeg,.png,.webp" aria-describedby="a4-file-help">
-        <button type="button" id="clear-a4-file" class="plain-button" hidden>Убрать файл</button>
-        <small id="a4-file-help">PDF, JPG, PNG или WebP, до 8 МБ. Оригинал можно принести в салон.</small>
-      </div>
       {% endif %}
     </div>
     <form class="product-form" id="order" data-kind="{{slug}}">

@@ -208,12 +208,12 @@ for (const button of document.querySelectorAll('.back-basket')) button.onclick=a
 };
 for (const link of dialog.querySelectorAll('.browse-services')) link.addEventListener('click', () => dialog.close());
 
-function openCheckout({kind,service,serviceId,rows,quantity=1,initialFile=null}) {
+function openCheckout({kind,service,serviceId,rows,quantity=1}) {
   if(busy)return;
   selection={kind,service,serviceId,rows,quantity:Number(quantity)};
-  itemForm.reset();chosenFile=null;
+  itemForm.reset();
   upload.accept=kind==='gifts'?'.jpg,.jpeg,.png,.pdf':kind==='copies'?'.jpg,.jpeg,.png,.webp,.pdf':'.jpg,.jpeg,.png,.webp';
-  itemFile(initialFile);
+  itemFile(null);
   document.querySelector('#file-rule').textContent=upload.accept.replaceAll('.','').replaceAll(',',', ').toUpperCase()+' · до 8 МБ';
   document.querySelector('#file-label').textContent=kind==='documents'?'Фотография':kind==='copies'?'Документ':'Макет';
   document.querySelector('#file-optional').textContent=requiresArtwork(selection)?'':'по желанию';
@@ -249,7 +249,6 @@ itemForm.onsubmit=async event=>{
     const item={...selection,id:crypto.randomUUID(),file:chosenFile,note:document.querySelector('#item-note').value.trim()};
     if(item.file && /\.(png|jpe?g|webp)$/i.test(item.file.name)) item.thumb=await thumbnail(item.file);
     await putItems([item]);selection=null;chosenFile=null;
-    window.dispatchEvent(new CustomEvent('smile-item-added',{detail:item.serviceId}));
   } catch(e){error.textContent=e.message || 'Не удалось добавить позицию.';}
   finally {busy=false;}
 };
