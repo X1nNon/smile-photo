@@ -34,7 +34,9 @@ for entries in ([catalog["document"]], [catalog["prints"]], catalog["copies"], c
                 valid_count = 0 < len(rates) <= step_count if entry["id"] == "document" else len(rates) == step_count
                 if not valid_count or any(type(rate) is not int or rate < 1 for rate in rates):
                     raise ValueError("Проверьте тарифы услуги " + entry["id"])
-            low, high = min(prices), max(prices) + sum(tariff.get("extras", {}).values())
+            fixed = list(tariff.get("fixed", {}).values())
+            low = min(prices + fixed)
+            high = max([max(prices) + sum(tariff.get("extras", {}).values()), *fixed])
             bounds = [low] if low == high else [low, high]
             entry["price"] = "–".join(f"{value:,}".replace(",", " ") for value in bounds) + " ₽"
         if not all(isinstance(entry.get(key), str) and entry[key].strip() for key in ("id", "title", "detail", "price")):

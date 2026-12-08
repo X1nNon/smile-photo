@@ -10,7 +10,11 @@ function tariffFor(item) {
   let variant, extra = 0, group;
   switch (id) {
     case 'document':
-      if (fields['Получение'] !== 'Отпечатки') return null;
+      if (Object.hasOwn(tariff.fixed || {}, fields['Получение'])) {
+        return {fixed:tariff.fixed[fields['Получение']]};
+      }
+      if (fields['Получение'] === 'Отпечатки + файл') extra = tariff.extras['Файл к комплекту'];
+      else if (fields['Получение'] !== 'Отпечатки') return null;
       variant = fields['Документ'];
       break;
     case 'prints': {
@@ -47,10 +51,11 @@ function priceOrder(items) {
   const specs = items.map(tariffFor);
   const counts = new Map();
   specs.forEach((spec,i) => {
-    if (spec) counts.set(spec.group, (counts.get(spec.group) || 0) + items[i].quantity);
+    if (spec?.group) counts.set(spec.group, (counts.get(spec.group) || 0) + items[i].quantity);
   });
   return specs.map((spec,i) => {
     if (!spec) return null;
+    if (spec.fixed !== undefined) return {unit:spec.fixed, total:items[i].quantity * spec.fixed};
     const {tariff,rates,extra,pack,group} = spec;
     const quantity = counts.get(group);
     if (tariff.cap && quantity > tariff.cap) return null;

@@ -128,7 +128,9 @@ function printParams(item) {
 function quantityUnit(item) {
   if (item.kind === 'prints') return {label:'Копии', format:pieces};
   if (item.kind === 'documents') {
-    const digital = Object.fromEntries(item.rows)['Получение'] === 'Цифровой файл';
+    const mode = Object.fromEntries(item.rows)['Получение'];
+    if (mode === 'Печать своего фото') return {label:'Количество', format:n => n + ' шт.'};
+    const digital = mode === 'Цифровой файл';
     return digital ? {label:'Файлы',format:digitalFiles} : {label:'Комплекты',format:sets};
   }
   return {label:'Количество', format:n => n + ' шт.'};

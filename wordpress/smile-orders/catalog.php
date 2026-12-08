@@ -16,6 +16,15 @@ function smile_catalog() {
         unset($gift);
     }
     $saved['tariffs']['document']['variants'] += $defaults['tariffs']['document']['variants'];
+    foreach (['fixed','extras'] as $key) {
+        $saved['tariffs']['document'][$key] = ($saved['tariffs']['document'][$key] ?? []) + $defaults['tariffs']['document'][$key];
+    }
+    foreach ($saved['gifts'] as &$gift) {
+        if ($gift['id'] === 'mug' && $gift['detail'] === 'Печать вашего фото или рисунка на керамической кружке 330 мл. Можно выбрать белую кружку или «хамелеон».') {
+            $gift['detail'] = $defaults['gifts'][0]['detail'];
+        }
+    }
+    unset($gift);
     $saved['document_minimum'] = $defaults['document_minimum'];
     $saved['document_sets'] = array_replace_recursive($defaults['document_sets'], $saved['document_sets'] ?? []);
     foreach ($saved['document_sets'] as $document => $counts) {
@@ -42,8 +51,9 @@ function smile_set_price_range(&$item, $tariffs) {
     $table = $tariffs[$item['id']] ?? null;
     if (!$table) return;
     $prices = array_merge(...array_values($table['variants']));
-    $low = min($prices);
-    $high = max($prices) + array_sum($table['extras'] ?? []);
+    $fixed = array_values($table['fixed'] ?? []);
+    $low = min(array_merge($prices, $fixed));
+    $high = max(array_merge([max($prices) + array_sum($table['extras'] ?? [])], $fixed));
     $item['price'] = number_format($low,0,',',' ') . ($low === $high ? '' : '–'.number_format($high,0,',',' ')) . ' ₽';
 }
 
@@ -70,8 +80,10 @@ function smile_tariff_fields($id, $table) {
         echo '</tr>';
     }
     echo '</tbody></table>';
-    foreach ($table['extras'] ?? [] as $name=>$rate) {
-        echo '<p><label>'.esc_html($name).' (₽) <input type="number" class="small-text" required min="1" max="999999" name="'.esc_attr('tariffs['.$id.'][extras]['.$name.']').'" value="'.(int)$rate.'"></label></p>';
+    foreach (['extras','fixed'] as $key) {
+        foreach ($table[$key] ?? [] as $name=>$rate) {
+            echo '<p><label>'.esc_html($name).' (₽) <input type="number" class="small-text" required min="1" max="999999" name="'.esc_attr('tariffs['.$id.']['.$key.']['.$name.']').'" value="'.(int)$rate.'"></label></p>';
+        }
     }
 }
 
@@ -160,7 +172,9 @@ add_action('admin_post_smile_save_catalog',function () {
                 foreach ($table['variants'] as $name=>$rates) {
                     foreach ($rates as $i=>$unused) $table['variants'][$name][$i] = $read_rate($input['variants'][$name][$i] ?? null);
                 }
-                foreach ($table['extras'] ?? [] as $name=>$unused) $table['extras'][$name] = $read_rate($input['extras'][$name] ?? null);
+                foreach (['extras','fixed'] as $keyRate) {
+                    foreach ($table[$keyRate] ?? [] as $name=>$unused) $table[$keyRate][$name] = $read_rate($input[$keyRate][$name] ?? null);
+                }
                 unset($table);
                 $range = ['id'=>$id];
                 smile_set_price_range($range, $next['tariffs']);

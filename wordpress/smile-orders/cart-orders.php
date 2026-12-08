@@ -51,6 +51,8 @@ function smile_cart_submit(WP_REST_Request $request) {
             $details[]=[sanitize_text_field($pair[0]),sanitize_text_field($pair[1])];
         }
         if (!is_bool($entry['attached'] ?? null)) return smile_order_error('Проверьте вложения.');
+        $mode = array_column($details, 1, 0)['Получение'] ?? '';
+        if ($kind === 'documents' && $mode === 'Печать своего фото' && !$entry['attached']) return smile_order_error('Прикрепите готовое фото для печати.');
         if ($staged) {
             $part=$parts[$i] ?? null;
             if ($entry['attached']!==(bool)$part || ($part && $part->kind!==$kind) || (!$part && in_array($kind,['prints','gifts'],true))) return smile_order_error('Получены не все файлы. Повторите отправку.');
@@ -87,14 +89,14 @@ function smile_cart_submit(WP_REST_Request $request) {
     $ok=$wpdb->insert($table,$order);
     $wpdb->suppress_errors($restore);
     if (!$ok) return smile_order_receipt($ticket,$digest) ?? smile_order_error('Заказ не сохранён. Попробуйте ещё раз или свяжитесь с салоном.',503);
-    return new WP_REST_Response(['reference'=>'SM-'.$wpdb->insert_id],201);
+    return smile_new_order_response($wpdb->insert_id);
 }
 
 function smile_cart_admin_items($id,$items) {
     foreach ($items as $i=>$item) {
         $details = array_column($item['rows'], 1, 0);
         $is_document = isset($item['kind']) ? $item['kind'] === 'documents' : isset($details['Документ'], $details['Получение']);
-        $quantity = $is_document
+        $quantity = $is_document && ($details['Получение'] ?? '') !== 'Печать своего фото'
             ? (($details['Получение'] ?? '') === 'Цифровой файл' ? 'Файлы: ' : 'Комплекты: ') . $item['quantity']
             : $item['quantity'].' шт.';
         echo '<section style="border-top:1px solid #dcdcde;padding:8px 0"><h3>'.esc_html(($i+1).'. '.$item['service'].' · '.$quantity).'</h3>';

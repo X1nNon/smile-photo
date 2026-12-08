@@ -35,7 +35,7 @@ function announceCart(message) { document.querySelector('#cart-status').textCont
 function cartError(message) { document.querySelector('#basket-error').textContent = message; }
 function lineEstimate(price,item) {
   if (!price) return confirmPrice;
-  const unit = item.kind === 'documents' ? 'компл.' : 'шт.';
+  const unit = quantityUnit(item).label === 'Комплекты' ? 'компл.' : 'шт.';
   return rubles(price.total) + ' · ' + rubles(price.unit) + ' / ' + unit;
 }
 function orderTotals(cart) {
@@ -94,7 +94,7 @@ function line(item,price) {
       ? details['Получение']
       : item.rows.map(([key,value])=>key + ': ' + value).join(' · ');
     if (description) info.append(make('span',description,'service-format'));
-    if (isDocument && details['Получение'] !== 'Цифровой файл') {
+    if (isDocument && quantityUnit(item).label === 'Комплекты') {
       info.append(make('small','В комплекте: ' + (details['В одном комплекте'] || minimumSet),'item-description'));
     }
     if (item.file) info.append(make('small',item.file.name,'item-filename'));
@@ -215,10 +215,13 @@ function openCheckout({kind,service,serviceId,rows,quantity=1,initialFile=null})
   itemFile(initialFile);
   document.querySelector('#file-rule').textContent=upload.accept.replaceAll('.','').replaceAll(',',', ').toUpperCase()+' · до 8 МБ';
   document.querySelector('#file-label').textContent=kind==='documents'?'Фотография':kind==='copies'?'Документ':'Макет';
-  document.querySelector('#file-optional').textContent=kind==='gifts'?'':'по желанию';
+  document.querySelector('#file-optional').textContent=requiresArtwork(selection)?'':'по желанию';
   document.querySelector('#checkout-service').textContent=service;
   document.querySelector('#checkout-details').replaceChildren(...[...rows,[quantityUnit(selection).label,quantity]].flatMap(([k,v])=>[make('dt',k),make('dd',v)]));
   view(itemForm,service);
+}
+function requiresArtwork(item) {
+  return item.kind === 'gifts' || (item.kind === 'documents' && Object.fromEntries(item.rows)['Получение'] === 'Печать своего фото');
 }
 function attachmentError(file, accept) {
   if (!file) return '';
@@ -239,7 +242,7 @@ document.querySelector('#remove-file').onclick=()=>itemFile(null);
 itemForm.onsubmit=async event=>{
   event.preventDefault();if(!selection || busy)return;
   const error=document.querySelector('#item-error');
-  if(error.textContent || (!chosenFile && selection.kind==='gifts')) {error.textContent='Добавьте подходящий файл для печати.';upload.focus();return;}
+  if(error.textContent || (!chosenFile && requiresArtwork(selection))) {error.textContent='Добавьте подходящий файл для печати.';upload.focus();return;}
   busy=true;
   try {
     const item={...selection,id:crypto.randomUUID(),file:chosenFile,note:document.querySelector('#item-note').value.trim()};
@@ -324,7 +327,7 @@ checkout.onsubmit=async event=>{
         for (const item of b.items) {
           if (item.kind !== 'documents') continue;
           const details = Object.fromEntries(item.rows);
-          if (details['Получение'] !== 'Цифровой файл' && !details['В одном комплекте']) {
+          if (quantityUnit(item).label === 'Комплекты' && !details['В одном комплекте']) {
             item.rows.push(['В одном комплекте',minimumSet]);
           }
         }
@@ -355,7 +358,7 @@ const bench = document.querySelector('.workbench');
 if (bench) {
   const doc = document.querySelector('#doc');
   const stage = bench.querySelector('.stage');
-  const formats = {print:'Отпечатки', file:'Цифровой файл', both:'Отпечатки + файл'};
+  const formats = {print:'Отпечатки', file:'Цифровой файл', both:'Отпечатки + файл', own:'Печать своего фото'};
   function updateCard() {
     const mode = bench.querySelector('input[name="format"]:checked').value;
     bench.dataset.format = mode;
@@ -374,10 +377,12 @@ if (bench) {
     const rates = tariffBook.document.variants[doc.value] || [];
     for (const option of pack.options) option.disabled = option.index >= rates.length;
     if (rates.length && pack.selectedOptions[0]?.disabled) pack.selectedIndex = 0;
-    document.querySelector('#pack-field').hidden = mode === 'file' || rates.length < 2;
+    const withPack = mode === 'print' || mode === 'both';
+    document.querySelector('#pack-field').hidden = !withPack || rates.length < 2;
     const count = rates.length ? Number(pack.value) : Number(doc.selectedOptions[0].dataset[mode]);
     let description = 'Вы получите цифровой файл без бумажных отпечатков.';
-    if (mode !== 'file') {
+    if (mode === 'own') description = 'Напечатаем ваше готовое фото на документы без съёмки. Прикрепите снимок при оформлении.';
+    if (withPack) {
       const contents = Number.isInteger(count) && count >= minimumPrints ? pieces(count) : minimumSet;
       rows.push(['В одном комплекте',contents]);
       description = 'В комплекте ' + contents + (mode === 'both' ? ' и цифровой файл.' : '.');
@@ -385,8 +390,9 @@ if (bench) {
     document.querySelector('#document-includes').textContent = description;
     const price = priceOrder([{serviceId:'document',quantity:1,rows}])[0];
     document.querySelector('#item-price').textContent = price ? rubles(price.unit) : confirmPrice;
-    document.querySelector('#quote-note').textContent = price ? 'За один комплект.' :
-      (mode === 'both' && rates.length ? 'Отпечатки '+rubles(rates[pack.selectedIndex])+'. Доплату за файл уточнит салон.' : 'Стоимость согласует салон.');
+    const notes = {file:'За электронный файл.', own:'Печать без фотографирования.', print:'За один комплект.',
+      both:'Включая ' + rubles(tariffBook.document.extras['Файл к комплекту']) + ' за цифровой файл.'};
+    document.querySelector('#quote-note').textContent = price ? notes[mode] : 'Стоимость согласует салон.';
     return rows;
   }
   bench.addEventListener('change', updateCard);

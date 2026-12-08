@@ -81,7 +81,7 @@ h1 em,h2 em { font-family:Literata,Georgia,serif; font-weight:450; letter-spacin
 .digital .icon { width:1.1em; height:1.1em; }
 [data-format="file"] .digital { opacity:1; transform:none; }
 [data-format="file"] .print-sheet { opacity:0; transform:rotate(-16deg) translate(-16%,5%); }
-[data-format="file"] .file-chip,[data-format="print"] .file-chip { opacity:0; transform:rotate(7deg) translateY(12px); }
+[data-format="file"] .file-chip,[data-format="print"] .file-chip,[data-format="own"] .file-chip { opacity:0; transform:rotate(7deg) translateY(12px); }
 [data-format="print"] .print-sheet { transform:rotate(-7deg) translateX(5%); }
 figcaption { justify-content:space-between; gap:8px; padding:17px 7px 4px; }
 .caption-main { display:grid; gap:2px; }
@@ -96,7 +96,7 @@ figcaption { justify-content:space-between; gap:8px; padding:17px 7px 4px; }
 select { appearance:none; width:100%; min-height:52px; background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:10px 40px 10px 50px; font-weight:650; }
 select:hover,.choice:hover .choice-inner { border-color:var(--muted); }
 fieldset { padding:0; border:0; margin:24px 0 0; min-width:0; }
-.formats { display:grid; grid-template-columns:1fr .85fr 1.15fr; gap:8px; }
+.formats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .choice { position:relative; min-width:0; cursor:pointer; }
 .choice input { position:absolute; opacity:0; width:1px; height:1px; }
 .choice-inner { position:relative; display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:8px; height:100%; min-height:78px; padding:12px; border:1px solid var(--line); border-radius:8px; font-weight:660; font-size:.89rem; line-height:1.22; }
@@ -142,7 +142,7 @@ dialog .action { margin:15px 0 10px; }
   .stage-tag { top:11px; left:12px; font-size:.68rem; }
   .document-scene { width:78%; margin-top:18px; } .file-chip { top:8px; right:10px; font-size:.67rem; } .file-top { height:10px; } .digital span { padding:2px 0; }
   figcaption { padding:10px 4px 3px; } .settings { border-left:0; border-top:1px solid var(--line); padding:21px 17px; }
-  .formats { grid-template-columns:1fr .85fr 1.15fr; } .choice-inner { min-height:70px; padding:10px; }
+  .choice-inner { min-height:70px; padding:10px; }
   fieldset { margin-top:18px; } .quote-row { margin-top:20px; padding-top:15px; }
   footer { padding:16px 0 23px; font-size:.75rem; flex-wrap:wrap; row-gap:5px; } .price-note { margin-bottom:15px; }
 }

@@ -20,6 +20,7 @@
       "step": "setSiteOptions",
       "options": {
         "blogname": "Фотосалон Smile",
+        "smile_preview_mode": true,
         "timezone_string": "Europe/Moscow"
       }
     },

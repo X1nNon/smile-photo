@@ -134,7 +134,16 @@ function smile_order_submit(WP_REST_Request $request) {
     ]);
     $wpdb->suppress_errors($old_setting);
     if (!$inserted) return smile_order_receipt($ticket, $digest) ?? smile_order_error('Заказ не сохранён. Повторите отправку или свяжитесь с салоном.', 503);
-    return new WP_REST_Response(['reference' => 'SM-' . $wpdb->insert_id], 201);
+    return smile_new_order_response($wpdb->insert_id);
+}
+
+function smile_new_order_response($id) {
+    $reference = 'SM-' . (int)$id;
+    if (!get_option('smile_preview_mode')) {
+        wp_mail('fotosmile30@bk.ru', 'Новый заказ ' . $reference,
+            'Посмотрите заказ и файлы в разделе «Заказы Smile»: ' . admin_url('admin.php?page=smile-orders'));
+    }
+    return new WP_REST_Response(['reference' => $reference], 201);
 }
 
 add_action('rest_api_init', function () {
