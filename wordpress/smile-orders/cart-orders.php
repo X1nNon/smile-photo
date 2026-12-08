@@ -111,7 +111,9 @@ function smile_cart_submit(WP_REST_Request $request) {
     $ok=$wpdb->insert($table,$order);
     $wpdb->suppress_errors($restore);
     if (!$ok) return smile_order_receipt($ticket,$digest) ?? smile_order_error('Заказ не сохранён. Попробуйте ещё раз или свяжитесь с салоном.',503);
-    return smile_new_order_response($wpdb->insert_id);
+    $id = (int) $wpdb->insert_id;
+    do_action('smile_order_created', $id);
+    return smile_new_order_response($id);
 }
 
 function smile_cart_admin_items($id,$items) {

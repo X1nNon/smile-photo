@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Заказы фотосалона Smile
  * Description: Принимает состав заказа и макет с сайта. Файлы доступны только из админки.
- * Version: 2.7.1
+ * Version: 2.8.0
  * Requires PHP: 8.0
  */
 defined('ABSPATH') || exit;
@@ -10,6 +10,7 @@ const SMILE_CONSENT_VERSION = '2026-12-08.3';
 require_once __DIR__ . '/catalog.php';
 require_once __DIR__ . '/cart-orders.php';
 require_once __DIR__ . '/artwork.php';
+require_once __DIR__ . '/max.php';
 register_activation_hook(__FILE__,'smile_install_artwork');
 register_deactivation_hook(__FILE__,static function () { wp_clear_scheduled_hook('smile_prune_artwork'); delete_option('smile_artwork_schema'); });
 
@@ -136,7 +137,9 @@ function smile_order_submit(WP_REST_Request $request) {
     ]);
     $wpdb->suppress_errors($old_setting);
     if (!$inserted) return smile_order_receipt($ticket, $digest) ?? smile_order_error('Заказ не сохранён. Повторите отправку или свяжитесь с салоном.', 503);
-    return smile_new_order_response($wpdb->insert_id);
+    $id = (int) $wpdb->insert_id;
+    do_action('smile_order_created', $id);
+    return smile_new_order_response($id);
 }
 
 function smile_new_order_response($id) {
@@ -175,9 +178,14 @@ function smile_orders_admin() {
     if (!current_user_can('manage_options')) wp_die('Нет доступа.', '', 403);
     $table = smile_order_table();
     $page = max(1, absint($_GET['pnum'] ?? 1));
-    $orders = $wpdb->get_results($wpdb->prepare("SELECT id, created, service, details, contact, note, file_name FROM $table ORDER BY id DESC LIMIT 21 OFFSET %d", ($page - 1) * 20));
+    $order_id = absint($_GET['order_id'] ?? 0);
+    $columns = 'id, created, service, details, contact, note, file_name';
+    $orders = $order_id
+        ? $wpdb->get_results($wpdb->prepare("SELECT $columns FROM $table WHERE id = %d", $order_id))
+        : $wpdb->get_results($wpdb->prepare("SELECT $columns FROM $table ORDER BY id DESC LIMIT 21 OFFSET %d", ($page - 1) * 20));
     echo '<div class="wrap"><h1>Заказы Smile</h1><p><a href="' . esc_url(home_url('/')) . '">Открыть сайт салона</a> · <a href="' . esc_url(admin_url('admin.php?page=smile-catalog')) . '">Услуги и цены</a></p>';
-    if (!$orders) echo '<p>Заказов пока нет.</p>';
+    if ($order_id) echo '<p><a href="' . esc_url(admin_url('admin.php?page=smile-orders')) . '">Все заказы</a></p>';
+    if (!$orders) echo $order_id ? '<p>Заказ не найден.</p>' : '<p>Заказов пока нет.</p>';
     foreach (array_slice($orders, 0, 20) as $row) {
         echo '<article class="card"><h2>' . esc_html('SM-' . $row->id . ' · ' . $row->service) . '</h2>';
         $details = json_decode($row->details, true);
