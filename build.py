@@ -70,7 +70,7 @@ def page_html(slug, title, description, wordpress=False):
             return Markup("<?= esc_attr($catalog['%s']['%s']) ?>" % (group, key))
         return catalog[group][key]
 
-    endpoint = Markup("<?= esc_url(rest_url('smile/v3/orders')) ?>") if wordpress else ENDPOINT
+    endpoint = Markup("<?= esc_url(rest_url('smile/v4/orders')) ?>") if wordpress else ENDPOINT
     html = env.get_template(template).render(slug=slug, title=title, description=description, catalog=catalog,
         orders_endpoint=endpoint, wp_build=wordpress, field=field,
         upload_endpoint=Markup("<?= esc_url(rest_url('smile/v3/artwork')) ?>") if wordpress else "")

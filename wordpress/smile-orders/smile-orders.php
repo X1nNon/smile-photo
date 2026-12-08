@@ -2,11 +2,11 @@
 /**
  * Plugin Name: Заказы фотосалона Smile
  * Description: Принимает состав заказа и макет с сайта. Файлы доступны только из админки.
- * Version: 2.6.0
+ * Version: 2.7.0
  * Requires PHP: 8.0
  */
 defined('ABSPATH') || exit;
-const SMILE_CONSENT_VERSION = '2026-12-08';
+const SMILE_CONSENT_VERSION = '2026-12-08.2';
 require_once __DIR__ . '/catalog.php';
 require_once __DIR__ . '/cart-orders.php';
 require_once __DIR__ . '/artwork.php';
@@ -163,6 +163,7 @@ add_action('rest_api_init', function () {
     register_rest_route('smile/v2', '/orders', ['methods'=>'POST','callback'=>'smile_cart_submit','permission_callback'=>$permission]);
     register_rest_route('smile/v3', '/artwork', ['methods'=>'POST','callback'=>'smile_receive_artwork','permission_callback'=>$permission]);
     register_rest_route('smile/v3', '/orders', ['methods'=>'POST','callback'=>'smile_cart_submit','permission_callback'=>$permission]);
+    register_rest_route('smile/v4', '/orders', ['methods'=>'POST','callback'=>'smile_cart_submit','permission_callback'=>$permission]);
 });
 
 add_action('admin_menu', function () {
@@ -179,13 +180,20 @@ function smile_orders_admin() {
     if (!$orders) echo '<p>Заказов пока нет.</p>';
     foreach (array_slice($orders, 0, 20) as $row) {
         echo '<article class="card"><h2>' . esc_html('SM-' . $row->id . ' · ' . $row->service) . '</h2>';
-        echo '<p>' . esc_html(get_date_from_gmt($row->created, 'd.m.Y H:i') . ' · ' . $row->contact) . '</p><ul>';
         $details = json_decode($row->details, true);
+        echo '<p>' . esc_html(get_date_from_gmt($row->created, 'd.m.Y H:i')) . '</p>';
+        if (isset($details['customer_name'])) echo '<div><strong>Имя:</strong> ' . esc_html($details['customer_name']) . '</div>';
+        if (is_email($row->contact)) {
+            echo '<div><strong>Электронная почта:</strong> <a href="' . esc_url('mailto:' . $row->contact) . '">' . esc_html($row->contact) . '</a></div>';
+        } else {
+            echo '<div><strong>Контакт:</strong> ' . esc_html($row->contact) . '</div>';
+        }
+        if (!empty($details['phone'])) echo '<div><strong>Телефон:</strong> ' . esc_html($details['phone']) . '</div>';
         if (isset($details['items'])) {
-            echo '</ul>';
             smile_cart_admin_items($row->id, $details['items']);
             if (isset($details['consent'])) echo '<p>Согласие на обработку данных дано при отправке заказа. Редакция ' . esc_html($details['consent']) . '.</p>';
         } else {
+            echo '<ul>';
             foreach ($details as [$label, $value]) echo '<li>' . esc_html($label . ': ' . $value) . '</li>';
             echo '</ul>';
         }

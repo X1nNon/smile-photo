@@ -55,13 +55,18 @@
     <form id="checkout-form" class="compact-panel" data-endpoint="{{ orders_endpoint }}" data-upload-endpoint="{{ upload_endpoint }}" hidden>
       <button type="button" class="back-basket">{{icon('back')}} Вернуться в корзину</button>
       <div class="order-review"><div class="mini-reel"></div><strong id="review-summary"></strong></div>
-      <label class="checkout-label" for="reply-to">Телефон или почта</label>
-      <input id="reply-to" type="text" maxlength="150" placeholder="+7 999 123-45-67 или mail@example.ru" {% if orders_endpoint %}required{% endif %}>
+      <label class="checkout-label" for="customer-name">Имя</label>
+      <input id="customer-name" name="customer_name" type="text" autocomplete="given-name" maxlength="100" required>
+      <label class="checkout-label" for="customer-email">Электронная почта</label>
+      <input id="customer-email" name="email" type="email" autocomplete="email" maxlength="150" required aria-describedby="email-help">
+      <small id="email-help" class="checkout-help">Сюда салон пришлёт ссылку на оплату после согласования заказа.</small>
+      <label class="checkout-label" for="customer-phone">Телефон для связи <small>по желанию</small></label>
+      <input id="customer-phone" name="phone" type="tel" autocomplete="tel" maxlength="32">
       <label class="checkout-label" for="order-note">Комментарий <small>по желанию</small></label>
       <textarea id="order-note" rows="2" maxlength="1000" placeholder="Например, к какой дате нужны отпечатки"></textarea>
       <p class="checkout-help mode-note">Салон согласует с вами цену и срок до оплаты.</p>
       <div class="order-consent">
-        <input type="checkbox" id="order-consent" name="consent" required autocomplete="off" value="{% if wp_build %}<?= esc_attr(SMILE_CONSENT_VERSION) ?>{% else %}2026-12-08{% endif %}">
+        <input type="checkbox" id="order-consent" name="consent" required autocomplete="off" value="{% if wp_build %}<?= esc_attr(SMILE_CONSENT_VERSION) ?>{% else %}2026-12-08.2{% endif %}">
         <div><label for="order-consent">Даю согласие на обработку моих персональных данных для выполнения заказа.</label>
           <div class="consent-links"><a href="consent.html" target="_blank" rel="noopener">Текст согласия</a><a href="privacy.html" target="_blank" rel="noopener">Политика конфиденциальности</a></div>
         </div>

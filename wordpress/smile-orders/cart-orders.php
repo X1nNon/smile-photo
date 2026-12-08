@@ -3,17 +3,28 @@ defined('ABSPATH') || exit;
 
 function smile_cart_submit(WP_REST_Request $request) {
     global $wpdb;
-    $staged = $request->get_route() === '/smile/v3/orders';
+    $separate_contacts = $request->get_route() === '/smile/v4/orders';
+    $staged = $separate_contacts || $request->get_route() === '/smile/v3/orders';
     $limit_items = $staged ? 60 : 20;
     $args = $request->get_body_params();
-    foreach (['ticket'=>36,'contact'=>150,'note'=>1000,'items'=>120000] as $key=>$limit) {
+    $contact_limits = $separate_contacts ? ['customer_name'=>100,'email'=>150,'phone'=>32] : ['contact'=>150];
+    foreach ($contact_limits + ['ticket'=>36,'note'=>1000,'items'=>120000] as $key=>$limit) {
         if (!is_string($args[$key] ?? '') || smile_order_length($args[$key] ?? '') > $limit) return smile_order_error('Проверьте данные заказа.');
     }
     $ticket=$args['ticket'] ?? '';
-    $contact=sanitize_text_field($args['contact'] ?? '');
     $note=sanitize_textarea_field($args['note'] ?? '');
     if (!wp_is_uuid($ticket,4)) return smile_order_error('Не указан номер отправки.');
-    if (!preg_match('/^\+?[0-9]{7,15}$/D',preg_replace('/[\s()\-]/','',$contact)) && !is_email($contact)) return smile_order_error('Укажите телефон или почту.');
+    if ($separate_contacts) {
+        $customer_name = sanitize_text_field($args['customer_name'] ?? '');
+        $contact = trim($args['email'] ?? '');
+        $phone = trim($args['phone'] ?? '');
+        if ($customer_name === '') return smile_order_error('Укажите имя.');
+        if (!is_email($contact)) return smile_order_error('Укажите адрес электронной почты.');
+        if ($phone !== '' && !preg_match('/^\+?[0-9]{7,15}$/D',preg_replace('/[\s()\-]/','',$phone))) return smile_order_error('Проверьте номер телефона.');
+    } else {
+        $contact=sanitize_text_field($args['contact'] ?? '');
+        if (!preg_match('/^\+?[0-9]{7,15}$/D',preg_replace('/[\s()\-]/','',$contact)) && !is_email($contact)) return smile_order_error('Укажите телефон или почту.');
+    }
     $input=json_decode($args['items'] ?? '',true);
     if (!is_array($input) || !$input || count($input)>$limit_items || array_keys($input)!==range(0,count($input)-1)) return smile_order_error('Добавьте от 1 до '.$limit_items.' позиций.');
     $uploads=$request->get_file_params();
@@ -73,7 +84,14 @@ function smile_cart_submit(WP_REST_Request $request) {
         $items[]=['kind'=>$kind,'service'=>$service,'quantity'=>$quantity,'rows'=>$details,'note'=>$comment,'file_name'=>$name];
     }
     if ($parts) return smile_order_error('Состав файлов изменился. Проверьте корзину.');
-    $digest=hash('sha256',wp_json_encode([$contact,$note,$identity]));
+    $order_identity=[$contact,$note,$identity];
+    $order_details=['items'=>$items,'consent'=>SMILE_CONSENT_VERSION];
+    if ($separate_contacts) {
+        $order_details['customer_name']=$customer_name;
+        $order_details['phone']=$phone;
+        $order_identity[]=[$customer_name,$phone];
+    }
+    $digest=hash('sha256',wp_json_encode($order_identity));
     $existing=smile_order_receipt($ticket,$digest);
     if ($existing!==null) return $existing;
     if (!$available) return smile_order_error('Услуга больше недоступна. Обновите состав корзины.');
@@ -82,7 +100,7 @@ function smile_cart_submit(WP_REST_Request $request) {
     $recent=$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $table WHERE sender = %s AND created >= %s",$sender,gmdate('Y-m-d H:i:s',time()-600)));
     if ((int)$recent>=8) return smile_order_error('Много заказов подряд. Попробуйте позже.',429);
     $order=['ticket'=>$ticket,'digest'=>$digest,'created'=>current_time('mysql',true),'sender'=>$sender,
-        'service'=>count($items)===1?$items[0]['service']:'Общий заказ','details'=>wp_json_encode(['items'=>$items,'consent'=>SMILE_CONSENT_VERSION],JSON_UNESCAPED_UNICODE),
+        'service'=>count($items)===1?$items[0]['service']:'Общий заказ','details'=>wp_json_encode($order_details,JSON_UNESCAPED_UNICODE),
         'contact'=>$contact,'note'=>$note,'file_name'=>'','file_type'=>$staged?'smile/album':'smile/cart','file_data'=>$staged?'':wp_json_encode($files,JSON_UNESCAPED_SLASHES)];
     unset($files);
     $restore=$wpdb->suppress_errors(true);

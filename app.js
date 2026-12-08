@@ -8,7 +8,9 @@ const editor = document.querySelector('#edit-print');
 const receipt = document.querySelector('#receipt');
 const heading = document.querySelector('#checkout-title');
 const upload = document.querySelector('#design-file');
-const replyTo = document.querySelector('#reply-to');
+const customerName = checkout.elements.customer_name;
+const customerEmail = checkout.elements.email;
+const customerPhone = checkout.elements.phone;
 const orderNote = document.querySelector('#order-note');
 const submitOrder = document.querySelector('#checkout-submit');
 const orderConsent = document.querySelector('#order-consent');
@@ -155,8 +157,12 @@ function renderBasket(cart) {
     group.querySelector('.group-count').textContent = isPhoto ? photos(items.length) : positions(items.length);
     group.querySelector('ul').replaceChildren(...items.map(item=>line(item,prices.get(item.id))));
   }
-  if (cart.pending && !replyTo.value && !orderNote.value) {
-    replyTo.value=cart.pending.contact;orderNote.value=cart.pending.note;
+  if (cart.pending && !customerName.value && !customerEmail.value && !customerPhone.value && !orderNote.value) {
+    const legacyContact = cart.pending.contact || '';
+    customerName.value = cart.pending.customer_name || '';
+    customerEmail.value = cart.pending.email ?? (legacyContact.includes('@') ? legacyContact : '');
+    customerPhone.value = cart.pending.phone ?? (legacyContact.includes('@') ? '' : legacyContact);
+    orderNote.value = cart.pending.note;
   }
 }
 async function openBasket() {
@@ -275,7 +281,7 @@ dialog.onclick=e=>{
   if(e.target===dialog && (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom))closeOrder();
 };
 document.querySelector('#receipt-back').onclick=closeOrder;
-replyTo.oninput=()=>replyTo.setCustomValidity('');
+for (const field of [customerName,customerEmail,customerPhone]) field.oninput=()=>field.setCustomValidity('');
 async function postOrder(url,body) {
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),90000);
@@ -290,7 +296,7 @@ async function postOrder(url,body) {
 let uploadProgress = {ticket:null, next:0};
 async function sendOrder(cart) {
   const data=new FormData(),uploadURL=checkout.dataset.uploadEndpoint;
-  for(const key of ['ticket','contact','note'])data.set(key,cart.pending[key]);
+  for(const key of ['ticket','customer_name','email','phone','note'])data.set(key,cart.pending[key]);
   if (uploadProgress.ticket !== cart.pending.ticket) uploadProgress={ticket:cart.pending.ticket,next:0};
   const files=cart.items.filter(x=>x.file).length;
   let uploaded=0;
@@ -317,16 +323,17 @@ async function sendOrder(cart) {
 checkout.onsubmit=async event=>{
   event.preventDefault();if(busy)return;
   if (!orderConsent.reportValidity()) return;
-  const contact=replyTo.value.trim(),note=orderNote.value.trim();
-  if((live||contact) && !(/^\+?\d{7,15}$/.test(contact.replace(/[()\s-]/g,'')) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact))){
-    replyTo.setCustomValidity('Укажите телефон или электронную почту.');replyTo.reportValidity();return;
-  }
+  const name=customerName.value.trim(), email=customerEmail.value.trim(), phone=customerPhone.value.trim(), note=orderNote.value.trim();
+  customerName.setCustomValidity(name ? '' : 'Укажите имя.');
+  customerEmail.setCustomValidity(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? '' : 'Укажите адрес электронной почты.');
+  customerPhone.setCustomValidity(!phone || /^\+?\d{7,15}$/.test(phone.replace(/[()\s-]/g,'')) ? '' : 'Проверьте номер телефона.');
+  if (!checkout.reportValidity()) return;
   const original=submitOrder.textContent, error=document.querySelector('#submit-error');
   busy=true;checkout.inert=true;error.textContent='';
   try {
     const cart=await cartStore.update(b=>{
       if(!b.items.length)throw Error('Корзина пуста.');
-      if(!b.pending || b.pending.contact!==contact || b.pending.note!==note){
+      if(!b.pending || b.pending.customer_name!==name || b.pending.email!==email || b.pending.phone!==phone || b.pending.note!==note){
         for (const item of b.items) {
           if (item.kind !== 'documents') continue;
           const details = Object.fromEntries(item.rows);
@@ -335,7 +342,7 @@ checkout.onsubmit=async event=>{
           }
         }
         const quotes=priceOrder(b.items).map(price=>price ? rubles(price.total)+' ('+rubles(price.unit)+' за единицу)' : confirmPrice);
-        b.pending={ticket:crypto.randomUUID(),contact,note,quotes};
+        b.pending={ticket:crypto.randomUUID(),customer_name:name,email,phone,note,quotes};
       }
     });
     const reference=live?await sendOrder(cart):'';

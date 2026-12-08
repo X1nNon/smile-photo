@@ -101,7 +101,7 @@ body:has(.checkout[open]) { overflow:hidden; }
 .compact-panel .order-slip dd { margin:0; }
 .compact-panel .checkout-label,.compact-panel legend { display:block;font-size:.95rem;font-weight:720;margin:14px 0 5px; }
 .checkout-label small,.checkout-help {font-weight:450;color:var(--muted);font-size:.82rem;}
-.checkout input[type=text],.checkout textarea,.compact-panel select { font:inherit;width:100%;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink); }
+.checkout :is(input[type=text],input[type=email],input[type=tel],textarea),.compact-panel select { font:inherit;width:100%;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink); }
 .checkout textarea { resize:vertical;display:block; }
 .checkout-help.mode-note { margin:12px 0 0; }
 .order-consent { display:flex; align-items:flex-start; gap:10px; margin:16px 0 8px; font-size:.9rem; }
