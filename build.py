@@ -89,6 +89,7 @@ def page_html(slug, title, description, wordpress=False):
 
 
 with ZipFile(DEST / "smile-orders.zip", "w", ZIP_DEFLATED) as plugin:
+    plugin.write(ROOT / "wordpress/smile-orders/max-ca.pem", "smile-orders/max-ca.pem")
     for php in sorted((ROOT / "wordpress/smile-orders").glob("*.php")):
         plugin.write(php, "smile-orders/" + php.name)
     for name in public_files:

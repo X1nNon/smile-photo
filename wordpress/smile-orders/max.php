@@ -1,14 +1,28 @@
 <?php
 defined('ABSPATH') || exit;
 
-// The administrator sets both values in wp-config.php after confirming the salon's private chat.
-function smile_max_enabled() {
-    return !get_option('smile_preview_mode') && defined('SMILE_MAX_BOT_TOKEN') && SMILE_MAX_BOT_TOKEN !== ''
-        && defined('SMILE_MAX_USER_ID') && preg_match('/^[1-9][0-9]*$/D', (string) SMILE_MAX_USER_ID);
+function smile_max_fixed_config() {
+    return defined('SMILE_MAX_BOT_TOKEN') && SMILE_MAX_BOT_TOKEN !== '' && defined('SMILE_MAX_USER_ID')
+        && preg_match('/^[1-9][0-9]*$/D', (string) SMILE_MAX_USER_ID);
+}
+
+function smile_max_recipient() {
+    if (get_option('smile_preview_mode')) return '';
+    if (smile_max_fixed_config()) return (string) SMILE_MAX_USER_ID;
+    $config = get_option('smile_max_bot', []);
+    return (string) ($config['recipient'] ?? '');
+}
+
+function smile_max_request($method, $path, $token, $body = null) {
+    $args = ['method'=>$method, 'timeout'=>10, 'redirection'=>0,
+        'sslcertificates'=>__DIR__ . '/max-ca.pem',
+        'headers'=>['Authorization'=>$token, 'Content-Type'=>'application/json']];
+    if ($body !== null) $args['body'] = wp_json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    return wp_remote_request('https://platform-api2.max.ru' . $path, $args);
 }
 
 add_action('smile_order_created', static function ($id) {
-    if (!smile_max_enabled()) return;
+    if (smile_max_recipient() === '') return;
     // The external request runs outside of checkout, including when the API is unavailable.
     $queued = wp_schedule_single_event(time(), 'smile_send_max_order', [$id, 0], true);
     if (is_wp_error($queued)) error_log('Smile MAX: could not queue SM-' . $id . ' (' . $queued->get_error_code() . ')');
@@ -16,20 +30,23 @@ add_action('smile_order_created', static function ($id) {
 
 add_action('smile_send_max_order', static function ($id, $attempt) {
     global $wpdb;
-    if (!smile_max_enabled()) return;
+    $recipient = smile_max_recipient();
+    if ($recipient === '') return;
     $table = smile_order_table();
     if (!$wpdb->get_var($wpdb->prepare("SELECT id FROM $table WHERE id = %d", $id))) return;
     $link = add_query_arg(['page'=>'smile-orders','order_id'=>$id], admin_url('admin.php'));
-    $response = wp_remote_post(add_query_arg('user_id', SMILE_MAX_USER_ID, 'https://platform-api2.max.ru/messages'), [
-        'timeout' => 10, 'redirection' => 0,
-        'headers' => ['Authorization'=>SMILE_MAX_BOT_TOKEN,'Content-Type'=>'application/json'],
-        'body' => wp_json_encode([
-            'text' => 'Новый заказ SM-' . $id,
-            'attachments' => [[
-                'type' => 'inline_keyboard',
-                'payload' => ['buttons' => [[['type'=>'link','text'=>'Открыть заказ','url'=>$link]]]],
-            ]],
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+    $config = get_option('smile_max_bot', []);
+    $token = smile_max_fixed_config() ? SMILE_MAX_BOT_TOKEN : smile_max_open_token($config['token'] ?? '');
+    if (!$token) {
+        error_log('Smile MAX: token unavailable for SM-' . $id);
+        return;
+    }
+    $response = smile_max_request('POST', '/messages?user_id=' . rawurlencode($recipient), $token, [
+        'text' => 'Новый заказ SM-' . $id,
+        'attachments' => [[
+            'type' => 'inline_keyboard',
+            'payload' => ['buttons' => [[['type'=>'link','text'=>'Открыть заказ','url'=>$link]]]],
+        ]],
     ]);
     $status = (int) wp_remote_retrieve_response_code($response);
     if ($status >= 200 && $status < 300) return;

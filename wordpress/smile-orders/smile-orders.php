@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Заказы фотосалона Smile
  * Description: Принимает состав заказа и макет с сайта. Файлы доступны только из админки.
- * Version: 2.8.0
+ * Version: 2.9.0
  * Requires PHP: 8.0
  */
 defined('ABSPATH') || exit;
@@ -11,6 +11,7 @@ require_once __DIR__ . '/catalog.php';
 require_once __DIR__ . '/cart-orders.php';
 require_once __DIR__ . '/artwork.php';
 require_once __DIR__ . '/max.php';
+require_once __DIR__ . '/max-setup.php';
 register_activation_hook(__FILE__,'smile_install_artwork');
 register_deactivation_hook(__FILE__,static function () { wp_clear_scheduled_hook('smile_prune_artwork'); delete_option('smile_artwork_schema'); });
 
