@@ -15,7 +15,16 @@ function smile_catalog() {
         }
         unset($gift);
     }
-    $saved['tariffs']['document']['variants'] += $defaults['tariffs']['document']['variants'];
+    // Older price lists include a final column for the discontinued eight-print set.
+    $documentTariff = &$saved['tariffs']['document'];
+    if ($documentTariff['steps'] === [4, 6, 8]) {
+        $documentTariff['steps'] = $defaults['tariffs']['document']['steps'];
+        foreach ($documentTariff['variants'] as $name => $rates) {
+            $documentTariff['variants'][$name] = array_slice($rates, 0, count($documentTariff['steps']));
+        }
+    }
+    $documentTariff['variants'] += $defaults['tariffs']['document']['variants'];
+    unset($documentTariff);
     foreach (['fixed','extras'] as $key) {
         $saved['tariffs']['document'][$key] = ($saved['tariffs']['document'][$key] ?? []) + $defaults['tariffs']['document'][$key];
     }
@@ -45,6 +54,14 @@ function smile_catalog() {
         unset($item);
     }
     return $saved;
+}
+
+function smile_document_pack_available($details, $tariff) {
+    $fields = array_column($details, 1, 0);
+    // File-only orders and older orders without an exact print count have no pack to check.
+    if (!preg_match('/^(\d+)\b/u', $fields['В одном комплекте'] ?? '', $match)) return true;
+    $column = array_search((int)$match[1], $tariff['steps'], true);
+    return $column !== false && isset($tariff['variants'][$fields['Документ'] ?? ''][$column]);
 }
 
 function smile_set_price_range(&$item, $tariffs) {

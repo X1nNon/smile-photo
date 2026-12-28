@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Заказы фотосалона Smile
  * Description: Принимает состав заказа и макет с сайта. Файлы доступны только из админки.
- * Version: 2.9.0
+ * Version: 2.9.1
  * Requires PHP: 8.0
  */
 defined('ABSPATH') || exit;
@@ -123,6 +123,9 @@ function smile_order_submit(WP_REST_Request $request) {
     $digest = hash('sha256', wp_json_encode([$kind, $service, $details, $contact, $note, $name, hash('sha256', $bytes)]));
     $existing = smile_order_receipt($ticket, $digest);
     if ($existing !== null) return $existing;
+    if ($kind === 'documents' && !smile_document_pack_available($details, smile_catalog()['tariffs']['document'])) {
+        return smile_order_error('Этот комплект больше недоступен. Обновите страницу и выберите комплект заново.');
+    }
     $sender = hash_hmac('sha256', $_SERVER['REMOTE_ADDR'] ?? '', wp_salt('nonce'));
     $count = $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $table WHERE sender = %s AND created >= %s", $sender, gmdate('Y-m-d H:i:s', time() - 600)));
     if ((int) $count >= 8) return smile_order_error('Много заказов подряд. Попробуйте через несколько минут.', 429);

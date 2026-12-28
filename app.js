@@ -262,6 +262,18 @@ for(const button of document.querySelectorAll('.checkout-next')) button.onclick=
   if(busy)return;
   try {
     const cart=await cartStore.read();if(!cart.items.length)return openBasket();
+    // Let a pending request retrieve its receipt if the server already accepted it.
+    if (!cart.pending) {
+      for (const item of cart.items) {
+        if (item.kind !== 'documents') continue;
+        const pack = tariffFor(item)?.pack;
+        if (pack && !tariffBook.document.steps.includes(pack)) {
+          cartError('Комплект из ' + pack + ' фото больше недоступен. Удалите его из корзины и выберите новый.');
+          document.querySelector('#basket-body').scrollTop = 0;
+          return;
+        }
+      }
+    }
     document.querySelector('.mini-reel').replaceChildren(...cart.items.slice(0,4).map(x=>artwork(x,'reel-frame')));
     document.querySelector('#review-summary').textContent=orderTotals(cart).map(([label,value])=>label+' · '+value).concat(estimateLabel(priceOrder(cart.items))).join('\n');
     orderConsent.checked=false;

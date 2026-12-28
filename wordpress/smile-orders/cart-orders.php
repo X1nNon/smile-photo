@@ -67,6 +67,9 @@ function smile_cart_submit(WP_REST_Request $request) {
         }
         if (!is_bool($entry['attached'] ?? null)) return smile_order_error('Проверьте вложения.');
         $mode = array_column($details, 1, 0)['Получение'] ?? '';
+        if ($kind === 'documents' && !smile_document_pack_available($details, $catalog['tariffs']['document'])) {
+            $available = false;
+        }
         if ($kind === 'documents' && $mode === 'Печать своего фото' && !$entry['attached']) return smile_order_error('Прикрепите готовое фото для печати.');
         if ($staged) {
             $part=$parts[$i] ?? null;
@@ -98,7 +101,7 @@ function smile_cart_submit(WP_REST_Request $request) {
     $digest=hash('sha256',wp_json_encode($order_identity));
     $existing=smile_order_receipt($ticket,$digest);
     if ($existing!==null) return $existing;
-    if (!$available) return smile_order_error('Услуга больше недоступна. Обновите состав корзины.');
+    if (!$available) return smile_order_error('Услуга или комплект больше недоступны. Обновите страницу и выберите услугу заново.');
     $sender=hash_hmac('sha256',$_SERVER['REMOTE_ADDR'] ?? '',wp_salt('nonce'));
     $table=smile_order_table();
     $recent=$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $table WHERE sender = %s AND created >= %s",$sender,gmdate('Y-m-d H:i:s',time()-600)));
