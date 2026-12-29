@@ -16,3 +16,5 @@ content:
       - {name: prints, label: Фотопечать, component: service}
       - {name: copies, label: Копицентр, component: service, list: true}
       - {name: gifts, label: Сувениры, component: service, list: true}
+      - {name: cards, label: Визитки, component: service}
+      - {name: retouch, label: Ретушь, component: service}

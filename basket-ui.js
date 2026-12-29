@@ -95,6 +95,14 @@ new MutationObserver(() => {
 }).observe(document.body,{childList:true,subtree:true});
 function artwork(item, className = 'line-art') {
   const frame = make('div','',className);
+  if (!item.file && (item.kind === 'cards' || item.kind === 'retouch')) {
+    const img = new Image();
+    img.src = sampleAssets + item.kind + '-catalog.webp';
+    img.alt = '';
+    frame.classList.add('service-sample');
+    frame.append(img);
+    return frame;
+  }
   if (item.kind === 'documents' || item.kind === 'gifts') {
     const img = new Image();
     img.alt = '';
@@ -132,6 +140,8 @@ function printParams(item) {
   return [values['Размер'],values['Бумага'],values['Ориентация']];
 }
 function quantityUnit(item) {
+  if (item.kind === 'cards') return {label:'Тиражи',format:n => plural(n,'тираж','тиража','тиражей')};
+  if (item.kind === 'retouch') return {label:'Снимки',format:photos};
   if (item.kind === 'prints') return {label:'Копии', format:pieces};
   if (item.kind === 'documents') {
     const mode = Object.fromEntries(item.rows)['Получение'];

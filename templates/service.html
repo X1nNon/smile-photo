@@ -14,7 +14,7 @@
         <p id="item-detail">{{ first_detail() }}</p>
         <div data-gift-notes="mug" hidden>
           <p>Для печати по всей окружности нужен макет 2360 × 1120 пикселей. Подойдут JPG и PNG, 300 dpi.</p>
-          <p>Лёгкая ретушь фото стоит 200 ₽, сложная работа с макетом — от 300 ₽.</p>
+          <p><a href="retouch.html">Лёгкая ретушь фото</a> стоит {% if wp_build %}<?= number_format($catalog['tariffs']['retouch']['variants']['Лёгкая ретушь'][0],0,',',' ') ?>{% else %}{{catalog.tariffs.retouch.variants['Лёгкая ретушь'][0]}}{% endif %} ₽, сложная работа с макетом — от 300 ₽.</p>
         </div>
         <div data-gift-notes="shirt" hidden>
           <p>Подойдут PNG, JPG или PDF. Подготовьте макет в размере будущего принта с разрешением от 300 dpi. Укажите, где расположить рисунок.</p>

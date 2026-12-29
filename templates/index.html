@@ -2,7 +2,7 @@
 {% block content %}
 {% macro tile(url, image, name, detail, width=600, height=399) -%}
 <a class="catalog-tile" href="{{url}}">
-  <span class="tile-picture"><img loading="lazy" src="{{image}}" alt="" width="{{width}}" height="{{height}}"></span>
+  <span class="tile-picture"><img loading="lazy" src="{{image}}" alt="" width="{{width}}" height="{{height}}">{% if url=='retouch.html' %}<img class="mono-sample" loading="lazy" src="{{image}}" alt="" width="{{width}}" height="{{height}}">{% endif %}</span>
   <span class="tile-info"><strong>{{name}}</strong><span>{{detail}}</span></span>
 </a>
 {%- endmacro %}
@@ -43,6 +43,8 @@
         {% endfor %}
         {% endif %}
         {{ tile('gifts.html','assets/gifts-catalog.webp','Кружки и футболки','Печать по вашему макету',720,480) }}
+        {{ tile('cards.html','assets/cards-catalog.webp',field('cards','title'),field('cards','price'),600,400) }}
+        {{ tile('retouch.html','assets/retouch-catalog.webp',field('retouch','title'),field('retouch','price'),600,400) }}
       </div>
     </div>
   </section>

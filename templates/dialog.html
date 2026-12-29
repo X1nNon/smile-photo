@@ -8,11 +8,13 @@
   <div class="basket-body" id="basket-body">
     <form id="item-form" class="compact-panel" hidden>
       <div class="order-slip"><strong id="checkout-service"></strong><dl id="checkout-details"></dl></div>
+      <div id="file-field">
       <label class="checkout-label" for="design-file"><span id="file-label">Макет</span> <small id="file-optional"></small></label>
       <div class="attach-box"><label class="attach-pick" for="design-file">{{icon('file')}}<span id="attach-text">Выбрать файл</span><input type="file" id="design-file" aria-describedby="file-rule item-error"></label><button type="button" id="remove-file" class="plain-button" hidden>Убрать</button></div>
       <div id="picked-files" class="picked-files"></div><small id="file-rule" class="checkout-help"></small>
-      <label class="checkout-label" for="item-note">Пожелания <small>по желанию</small></label>
-      <input id="item-note" type="text" maxlength="300" placeholder="Например, рисунок по центру">
+      </div>
+      <label class="checkout-label" for="item-note">Пожелания <small>необязательно</small></label>
+      <textarea id="item-note" rows="2" maxlength="300" placeholder="Например, рисунок по центру"></textarea>
       <p id="item-error" class="field-error" role="alert"></p>
       <button class="action" type="submit">Добавить в корзину {{icon('arrow-forward')}}</button>
     </form>

@@ -1,6 +1,41 @@
 <?php
 defined('ABSPATH') || exit;
 
+// Rebuild the salon's price from the saved tariff. The browser's quote is informational.
+function smile_studio_details($kind, $rows, $tariff, $attached) {
+    $values = array_column($rows, 1, 0);
+    $labels = $kind === 'cards' ? ['Тираж','Печать','Макет','Ламинация'] : ['Обработка','Оригинал'];
+    unset($values['Расчёт на сайте']);
+    if (array_diff($labels, array_keys($values)) || count($values) !== count($labels)) {
+        return smile_order_error('Проверьте параметры услуги.');
+    }
+    $result = [];
+    foreach ($labels as $name) $result[] = [$name, $values[$name]];
+    if ($kind === 'cards') {
+        $column = array_search($values['Тираж'], array_map(static function ($n) { return $n.' шт.'; }, $tariff['steps']), true);
+        $ready = $values['Макет'] === 'Готовый макет';
+        $design = $ready ? 0 : ($tariff['fixed'][$values['Макет']] ?? null);
+        $finish = $values['Ламинация'] === 'Без ламинации' ? 0 : ($tariff['extras'][$values['Ламинация']] ?? null);
+        if ($column === false || !isset($tariff['variants'][$values['Печать']][$column], $design, $finish)) {
+            return smile_order_error('Проверьте тираж и параметры визиток.');
+        }
+        if ($ready && !$attached) return smile_order_error('Прикрепите готовый макет визиток.');
+        $price = $tariff['variants'][$values['Печать']][$column] + $design + $finish * $tariff['steps'][$column];
+        $quote = number_format($price,0,',',' ').' ₽ за тираж';
+    } else {
+        $work = $values['Обработка'];
+        $price = $tariff['variants'][$work][0] ?? null;
+        if (!$price || $values['Оригинал'] !== ($attached ? 'Файл' : 'Принесу в салон') ||
+                ($work === 'Сканирование 600 dpi' && $attached)) {
+            return smile_order_error('Проверьте вид обработки и способ передачи фотографии.');
+        }
+        $quote = number_format($price,0,',',' ').' ₽ за фото';
+        if (in_array($work, $tariff['estimates'], true)) $quote = 'от '.$quote.' · Согласовать после просмотра фото';
+    }
+    $result[] = ['Расчёт на сайте', $quote];
+    return $result;
+}
+
 function smile_cart_submit(WP_REST_Request $request) {
     global $wpdb;
     $separate_contacts = $request->get_route() === '/smile/v4/orders';
@@ -52,8 +87,8 @@ function smile_cart_submit(WP_REST_Request $request) {
     foreach ($input as $i=>$entry) {
         if (!is_array($entry)) return smile_order_error('Проверьте позиции.');
         $kind=$entry['kind'] ?? ''; $id=$entry['serviceId'] ?? '';
-        if (!is_string($id) || strlen($id)>80 || !in_array($kind,['documents','prints','gifts','copies'],true)) return smile_order_error('Неизвестная услуга.');
-        $services = $kind==='documents' ? [$catalog['document']] : ($kind==='prints' ? [$catalog['prints']] : $catalog[$kind]);
+        if (!is_string($id) || strlen($id)>80 || !in_array($kind,['documents','prints','gifts','copies','cards','retouch'],true)) return smile_order_error('Неизвестная услуга.');
+        $services = in_array($kind,['copies','gifts'],true) ? $catalog[$kind] : [$catalog[$kind==='documents' ? 'document' : $kind]];
         $matched=array_column($services,'title','id');
         $service=$matched[$id] ?? '';
         if ($service==='') $available=false;
@@ -88,6 +123,11 @@ function smile_cart_submit(WP_REST_Request $request) {
             unset($result,$bytes);
         }
         $identity[]=[$kind,$id,$quantity,$details,$comment,$name,$file_digest];
+        if (in_array($kind,['cards','retouch'],true)) {
+            if ($quantity !== 1 || $kind !== $id) return smile_order_error('Добавьте каждый тираж или фото отдельно.');
+            $details = smile_studio_details($kind, $details, $catalog['tariffs'][$kind], $entry['attached']);
+            if (is_wp_error($details)) return $details;
+        }
         $items[]=['kind'=>$kind,'service'=>$service,'quantity'=>$quantity,'rows'=>$details,'note'=>$comment,'file_name'=>$name];
     }
     if ($parts) return smile_order_error('Состав файлов изменился. Проверьте корзину.');
@@ -126,6 +166,8 @@ function smile_cart_admin_items($id,$items) {
         $quantity = $is_document && ($details['Получение'] ?? '') !== 'Печать своего фото'
             ? (($details['Получение'] ?? '') === 'Цифровой файл' ? 'Файлы: ' : 'Комплекты: ') . $item['quantity']
             : $item['quantity'].' шт.';
+        if (($item['kind'] ?? '') === 'cards') $quantity = '90 × 50 мм';
+        if (($item['kind'] ?? '') === 'retouch') $quantity = '1 фото';
         echo '<section style="border-top:1px solid #dcdcde;padding:8px 0"><h3>'.esc_html(($i+1).'. '.$item['service'].' · '.$quantity).'</h3>';
         foreach ($item['rows'] as [$label,$value]) echo '<div>'.esc_html($label.': '.$value).'</div>';
         if ($item['note']!=='') echo '<p>'.esc_html($item['note']).'</p>';

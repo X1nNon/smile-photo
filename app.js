@@ -38,6 +38,8 @@ function announceCart(message) { document.querySelector('#cart-status').textCont
 function cartError(message) { document.querySelector('#basket-error').textContent = message; }
 function lineEstimate(price,item) {
   if (!price) return confirmPrice;
+  if (item.kind === 'cards') return quoteAmount(price) + ' за тираж';
+  if (item.kind === 'retouch') return quoteAmount(price) + (price.estimate ? ' · Уточним после просмотра фото' : ' за фото');
   const unit = quantityUnit(item).label === 'Комплекты' ? 'компл.' : 'шт.';
   return rubles(price.total) + ' · ' + rubles(price.unit) + ' / ' + unit;
 }
@@ -104,6 +106,12 @@ function line(item,price) {
   }
   info.append(make('small',lineEstimate(price,item),'line-price'));
   if (item.note) info.append(make('small',item.note,'item-description'));
+  // A line represents a complete print run or one particular photograph.
+  if (item.kind === 'cards' || item.kind === 'retouch') {
+    li.classList.add('single-service');
+    li.append(picture,info,remove);
+    return li;
+  }
   const strip=make('div','','card-bottom'), stepper=make('div','','stepper');
   const unit = quantityUnit(item).label;
   const input=make('input');
@@ -218,16 +226,28 @@ function openCheckout({kind,service,serviceId,rows,quantity=1}) {
   if(busy)return;
   selection={kind,service,serviceId,rows,quantity:Number(quantity)};
   itemForm.reset();
-  upload.accept=kind==='gifts'?'.jpg,.jpeg,.png,.pdf':kind==='copies'?'.jpg,.jpeg,.png,.webp,.pdf':'.jpg,.jpeg,.png,.webp';
+  upload.accept=['gifts','cards'].includes(kind)?'.jpg,.jpeg,.png,.pdf':kind==='copies'?'.jpg,.jpeg,.png,.webp,.pdf':'.jpg,.jpeg,.png,.webp';
   itemFile(null);
+  const fields=Object.fromEntries(rows);
+  const inPerson=kind==='retouch' && fields['Оригинал']==='Принесу в салон';
+  const design=kind==='cards' && !requiresArtwork(selection);
+  document.querySelector('#file-field').hidden=inPerson;
+  document.querySelector('#item-note').placeholder=kind==='cards'
+    ? (design?'Имя, компания и контакты для визитки':'Например, лицевая сторона на первом листе')
+    : kind==='retouch'?'Что изменить или сохранить на снимке?':'Например, рисунок по центру';
   document.querySelector('#file-rule').textContent=upload.accept.replaceAll('.','').replaceAll(',',', ').toUpperCase()+' · до 8 МБ';
-  document.querySelector('#file-label').textContent=kind==='documents'?'Фотография':kind==='copies'?'Документ':'Макет';
+  document.querySelector('#file-label').textContent=design?'Логотип или пример':({documents:'Фотография',retouch:'Фотография',copies:'Документ'})[kind] || 'Макет';
   document.querySelector('#file-optional').textContent=requiresArtwork(selection)?'':'по желанию';
   document.querySelector('#checkout-service').textContent=service;
-  document.querySelector('#checkout-details').replaceChildren(...[...rows,[quantityUnit(selection).label,quantity]].flatMap(([k,v])=>[make('dt',k),make('dd',v)]));
+  const summary=['cards','retouch'].includes(kind)
+    ? ['Стоимость',lineEstimate(priceOrder([selection])[0],selection)]
+    : [quantityUnit(selection).label,quantity];
+  document.querySelector('#checkout-details').replaceChildren(...[...rows,summary].flatMap(([k,v])=>[make('dt',k),make('dd',v)]));
   view(itemForm,service);
 }
 function requiresArtwork(item) {
+  if (item.kind === 'cards') return Object.fromEntries(item.rows)['Макет'] === 'Готовый макет';
+  if (item.kind === 'retouch') return Object.fromEntries(item.rows)['Оригинал'] === 'Файл';
   return item.kind === 'gifts' || (item.kind === 'documents' && Object.fromEntries(item.rows)['Получение'] === 'Печать своего фото');
 }
 function attachmentError(file, accept) {
@@ -249,7 +269,7 @@ document.querySelector('#remove-file').onclick=()=>itemFile(null);
 itemForm.onsubmit=async event=>{
   event.preventDefault();if(!selection || busy)return;
   const error=document.querySelector('#item-error');
-  if(error.textContent || (!chosenFile && requiresArtwork(selection))) {error.textContent='Добавьте подходящий файл для печати.';upload.focus();return;}
+  if(error.textContent || (!chosenFile && requiresArtwork(selection))) {error.textContent='Прикрепите файл подходящего формата.';upload.focus();return;}
   busy=true;
   try {
     const item={...selection,id:crypto.randomUUID(),file:chosenFile,note:document.querySelector('#item-note').value.trim()};
@@ -395,7 +415,9 @@ checkout.onsubmit=async event=>{
             item.rows.push(['В одном комплекте',minimumSet]);
           }
         }
-        const quotes=priceOrder(b.items).map(price=>price ? rubles(price.total)+' ('+rubles(price.unit)+' за единицу)' : confirmPrice);
+        const quotes=priceOrder(b.items).map((price,i)=>['cards','retouch'].includes(b.items[i].kind)
+          ? lineEstimate(price,b.items[i])
+          : price ? rubles(price.total)+' ('+rubles(price.unit)+' за единицу)' : confirmPrice);
         b.pending={ticket:crypto.randomUUID(),customer_name:name,email,phone,note,quotes};
       }
     });

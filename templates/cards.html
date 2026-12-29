@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page detail-page studio-page">{% include "crumb.html" %}
+  <div class="intro"><h1>Печать <em>визиток</em></h1><p>{{field('cards','detail')}}</p></div>
+  <div class="product-editor">
+    <div class="example-panel studio-example">
+      <figure class="copy-preview">
+        <img src="assets/cards-service.webp" width="1296" height="864" alt="Два варианта визиток с рисунками восходящего солнца и лилии">
+        <figcaption class="example-caption"><strong>Примеры визиток</strong><span>90 × 50 мм</span></figcaption>
+      </figure>
+      <div class="gift-notes">
+        <p>Прикрепите готовый макет в PDF, JPG или PNG. Если у визитки две стороны, объедините их в один PDF.</p>
+        <p>Если нужен дизайн, укажите в пожеланиях имя, должность или название компании и контакты для печати. Можно приложить логотип.</p>
+      </div>
+    </div>
+    <form class="product-form studio-form" id="order" data-kind="cards" data-service="{{field('cards','title')}}">
+      <h2>Параметры печати</h2>
+      <fieldset><legend class="field-label">Тираж, шт.</legend>
+        <div class="size-options">{% for run in catalog.tariffs.cards.steps %}
+          <label><input type="radio" name="run" value="{{run}}" {% if loop.first %}checked{% endif %}><span>{{'1 000' if run == 1000 else run}}</span></label>
+        {% endfor %}</div>
+      </fieldset>
+      <fieldset><legend class="field-label">Печать</legend>
+        <div class="size-options">{% for side in catalog.tariffs.cards.variants %}
+          <label><input type="radio" name="sides" value="{{side}}" {% if loop.first %}checked{% endif %}><span>{{side}}</span></label>
+        {% endfor %}</div>
+      </fieldset>
+      <label class="field-label" for="layout">Макет</label>
+      <select id="layout" name="layout"><option>Готовый макет</option></select>
+      <label class="field-label" for="finish">Ламинация</label>
+      <select id="finish" name="finish"><option>Без ламинации</option></select>
+      <dl class="card-breakdown" id="breakdown"></dl>
+      <div class="quote-row" aria-live="polite"><span>За весь тираж</span><strong id="item-price"></strong></div>
+      <p class="price-note" id="quote-note"></p>
+      {% include "ask.html" %}
+    </form>
+  </div>
+</div>
+{% endblock %}

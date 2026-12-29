@@ -15,6 +15,11 @@ function smile_catalog() {
         }
         unset($gift);
     }
+    // Merge new sections without replacing the salon's saved price list.
+    foreach (['cards','retouch'] as $key) {
+        $saved[$key] = $saved[$key] ?? $defaults[$key];
+        $saved['tariffs'][$key] = $saved['tariffs'][$key] ?? $defaults['tariffs'][$key];
+    }
     // Older price lists include a final column for the discontinued eight-print set.
     $documentTariff = &$saved['tariffs']['document'];
     if ($documentTariff['steps'] === [4, 6, 8]) {
@@ -48,7 +53,7 @@ function smile_catalog() {
         if ($copy['detail'] === 'Чёрно-белые и цветные копии, с одной или с двух сторон листа.') $copy['detail'] = $print['detail'];
     }
     unset($copy);
-    foreach (['document','prints'] as $key) smile_set_price_range($saved[$key], $saved['tariffs']);
+    foreach (['document','prints','cards','retouch'] as $key) smile_set_price_range($saved[$key], $saved['tariffs']);
     foreach (['copies','gifts'] as $key) {
         foreach ($saved[$key] as &$item) smile_set_price_range($item, $saved['tariffs']);
         unset($item);
@@ -68,6 +73,10 @@ function smile_set_price_range(&$item, $tariffs) {
     $table = $tariffs[$item['id']] ?? null;
     if (!$table) return;
     $prices = array_merge(...array_values($table['variants']));
+    if (in_array($item['id'], ['cards','retouch'], true)) {
+        $item['price'] = 'от '.number_format(min($prices),0,',',' ').' ₽';
+        return;
+    }
     $fixed = array_values($table['fixed'] ?? []);
     $low = min(array_merge($prices, $fixed));
     $high = max(array_merge([max($prices) + array_sum($table['extras'] ?? [])], $fixed));
@@ -75,15 +84,20 @@ function smile_set_price_range(&$item, $tariffs) {
 }
 
 function smile_tariff_fields($id, $table) {
-    echo '<table class="widefat"><thead><tr><th>Вариант</th>';
+    if ($id === 'cards') echo '<p>Цены печати за весь тираж в рублях. Макет оплачивается один раз, ламинация за каждую визитку.</p>';
+    if ($id === 'retouch') echo '<p>Для услуг с пометкой «от» укажите начальную цену. Итог согласуется после просмотра фото.</p>';
+    echo '<div style="overflow-x:auto"><table class="widefat"><thead><tr><th>Вариант</th>';
     foreach ($table['steps'] as $i=>$step) {
         $end = ($table['steps'][$i+1] ?? 0) - 1;
         $caption = $id === 'document' ? $step.' фото' : 'От '.$step.' шт.';
+        if ($id === 'cards') $caption = $step.' шт.';
+        if ($id === 'retouch') $caption = '₽ за фото';
         if (isset($table['cap'])) $caption = $step.'–'.($end > 0 ? $end : $table['cap']).' шт.';
         echo '<th>'.esc_html($caption).'</th>';
     }
     echo '</tr></thead><tbody>';
     foreach ($table['variants'] as $name=>$rates) {
+        $estimated = in_array($name, $table['estimates'] ?? [], true);
         echo '<tr><th scope="row">'.esc_html($name).'</th>';
         foreach ($table['steps'] as $i=>$step) {
             if (!isset($rates[$i])) {
@@ -92,12 +106,13 @@ function smile_tariff_fields($id, $table) {
             }
             $rate = $rates[$i];
             $field = 'tariffs['.$id.'][variants]['.$name.']['.$i.']';
-            echo '<td><input class="small-text" type="number" required min="1" max="999999" aria-label="'.esc_attr($name.' · '.$table['steps'][$i]).'" name="'.esc_attr($field).'" value="'.(int)$rate.'"></td>';
+            echo '<td>'.($estimated ? 'от ' : '').'<input class="small-text" type="number" required min="1" max="999999" aria-label="'.esc_attr($name.' · '.$table['steps'][$i]).'" name="'.esc_attr($field).'" value="'.(int)$rate.'"></td>';
         }
         echo '</tr>';
     }
-    echo '</tbody></table>';
+    echo '</tbody></table></div>';
     foreach (['extras','fixed'] as $key) {
+        if ($id === 'cards') echo '<h3>'.($key === 'extras' ? 'Ламинация за одну визитку' : 'Разработка макета за тираж').'</h3>';
         foreach ($table[$key] ?? [] as $name=>$rate) {
             echo '<p><label>'.esc_html($name).' (₽) <input type="number" class="small-text" required min="1" max="999999" name="'.esc_attr('tariffs['.$id.']['.$key.']['.$name.']').'" value="'.(int)$rate.'"></label></p>';
         }
@@ -107,7 +122,7 @@ function smile_tariff_fields($id, $table) {
 function smile_catalog_editor() {
     if (!current_user_can('manage_options')) wp_die('Нет доступа.', '', 403);
     $catalog = smile_catalog();
-    $sections = ['document'=>'Фото на документы', 'prints'=>'Фотопечать','copies'=>'Копицентр','gifts'=>'Сувениры'];
+    $sections = ['document'=>'Фото на документы', 'prints'=>'Фотопечать','copies'=>'Копицентр','gifts'=>'Сувениры','cards'=>'Визитки','retouch'=>'Ретушь и восстановление фотографий'];
     echo '<div class="wrap"><h1>Услуги и цены Smile</h1><p>Изменения появятся в каталоге и на страницах услуг после сохранения.</p>';
     if (isset($_GET['saved'])) echo '<div class="notice notice-success"><p>Прайс сохранён.</p></div>';
     echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="smile_save_catalog">';
@@ -166,7 +181,7 @@ add_action('admin_post_smile_save_catalog',function () {
     $next=[];
     $next['tariffs'] = $current['tariffs'];
     $submitted_rates = wp_unslash($_POST['tariffs'] ?? []);
-    foreach (['document','prints','copies','gifts'] as $key) {
+    foreach (['document','prints','copies','gifts','cards','retouch'] as $key) {
         $multiple=in_array($key,['copies','gifts'],true);
         $rows=$raw[$key] ?? null;
         if (!is_array($rows) || count($rows)>60 || (!$multiple && count($rows)!==1)) wp_die('Проверьте состав раздела.');
@@ -228,7 +243,7 @@ add_action('template_redirect',function () {
     $page=isset($_GET['smile_page']) ? sanitize_key(wp_unslash($_GET['smile_page'])) : '';
     if (!$page && !is_front_page()) return;
     $page=$page ?: 'index';
-    if (!in_array($page,['index','documents','prints','copies','gifts','privacy','consent'],true)) return;
+    if (!in_array($page,['index','documents','prints','copies','gifts','cards','retouch','privacy','consent'],true)) return;
     $template=__DIR__.'/site/'.$page.'.php';
     if (!is_file($template)) return;
     $catalog=smile_catalog();

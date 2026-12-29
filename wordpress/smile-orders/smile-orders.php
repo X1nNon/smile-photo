@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Заказы фотосалона Smile
  * Description: Принимает состав заказа и макет с сайта. Файлы доступны только из админки.
- * Version: 2.9.1
+ * Version: 2.10.0
  * Requires PHP: 8.0
  */
 defined('ABSPATH') || exit;
@@ -66,8 +66,8 @@ function smile_order_file($upload, $kind) {
     if ($name === '' || strlen($name) > 195) return smile_order_error('Сократите название файла.');
     $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
     $types = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'];
-    if ($kind === 'gifts') unset($types['webp']);
-    if (in_array($kind, ['gifts', 'copies'], true)) $types['pdf'] = 'application/pdf';
+    if (in_array($kind, ['gifts', 'cards'], true)) unset($types['webp']);
+    if (in_array($kind, ['gifts', 'copies', 'cards'], true)) $types['pdf'] = 'application/pdf';
     if (!isset($types[$extension])) return smile_order_error('Этот формат файла не поддерживается.');
     $type = $types[$extension];
     if ($type === 'application/pdf') {

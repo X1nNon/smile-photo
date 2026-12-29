@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+{% set services = {
+  'Лёгкая ретушь':'Яркость, цвет и кадрирование',
+  'Сложная ретушь':'Убрать лишние детали или заменить фон',
+  'Восстановление старых фото':'Убрать потёртости, сгибы и следы заплаток',
+  'Сложная реставрация':'Восстановить утраченные части, собрать фрагменты',
+  'Колоризация':'Добавить цвет чёрно-белому снимку',
+  'Сканирование 600 dpi':'Скан бумажного фото на электронную почту'
+} %}
+<div class="page detail-page studio-page">{% include "crumb.html" %}
+  <div class="intro"><h1>Ретушь <em>фото</em></h1><p>{{field('retouch','detail')}}</p></div>
+  <div class="product-editor">
+    <div class="example-panel studio-example">
+      <figure class="copy-preview">
+        <div class="comparison">
+          <img src="assets/retouch-service.webp" width="1296" height="864" alt="Сравнение чёрно-белой и цветной версии портрета пары">
+          <img class="mono-sample" src="assets/retouch-service.webp" width="1296" height="864" alt="">
+          <span aria-hidden="true" class="divider"></span>
+          <input type="range" min="0" max="100" value="50" aria-label="Доля чёрно-белого снимка">
+        </div>
+        <figcaption class="example-caption"><strong>Пример колоризации</strong><span>До и после</span></figcaption>
+      </figure>
+      <div class="gift-notes">
+        <p>Двигайте разделитель на фото, чтобы сравнить оба варианта.</p>
+        <p>Для фото на документы корректируем только свет и блики. Черты лица сохраняем.</p>
+      </div>
+    </div>
+    <form class="product-form studio-form" id="order" data-kind="retouch" data-service="{{field('retouch','title')}}">
+      <fieldset class="treatments"><legend class="field-label">Что сделать со снимком?</legend>
+        {% for service in catalog.tariffs.retouch.variants %}
+        <label><input type="radio" name="treatment" value="{{service}}" {% if loop.first %}checked{% endif %}>
+          <span>{{service}}<small>{{services[service]}}</small></span><strong></strong>
+        </label>
+        {% endfor %}
+      </fieldset>
+      <fieldset id="original"><legend class="field-label">Оригинал</legend>
+        <div class="size-options">
+          <label><input type="radio" name="source" value="Файл" checked><span>Загружу фото</span></label>
+          <label><input type="radio" name="source" value="Принесу в салон"><span>Принесу в салон</span></label>
+        </div>
+      </fieldset>
+      <div class="quote-row" aria-live="polite"><span>За один снимок</span><strong id="item-price"></strong></div>
+      <p class="price-note" id="quote-note"></p>
+      {% include "ask.html" %}
+    </form>
+  </div>
+</div>
+{% endblock %}

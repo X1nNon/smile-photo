@@ -10,6 +10,7 @@
   <link rel="icon" href="assets/smile-logo.png" type="image/png"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="cart.css">
   <script type="application/json" id="tariff-data">{% if wp_build %}<?= wp_json_encode($catalog['tariffs'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>{% else %}{{catalog.tariffs|tojson}}{% endif %}</script>
   <script src="pricing.js" defer></script><script src="cart-store.js" defer></script><script src="basket-ui.js" defer></script><script src="app.js" defer></script>{% if slug in ["copies","gifts","prints"] %}<script src="order.js" defer></script>{% endif %}
+  {% if slug in ["cards","retouch"] %}<script src="studio.js" defer></script>{% endif %}
 </head><body class="site page-{{ slug }}">
   {% include "symbols.html" %}
   <a href="#main" class="skip">К содержанию</a>
@@ -27,6 +28,7 @@
     </div>
     <nav class="footer-links" aria-label="Услуги фотосалона"><h2>Услуги</h2>
       <a href="documents.html">Фото на документы</a><a href="prints.html">Фотопечать</a><a href="copies.html">Копицентр</a><a href="gifts.html">Кружки и футболки</a>
+      <a href="cards.html">{{field('cards','title')}}</a><a href="retouch.html">{{field('retouch','title')}}</a>
     </nav>
     <div class="footer-links"><h2>Связаться</h2>
       <a href="tel:+79668208000">{{ui_icon('phone')}}+7 966 820-80-00</a>

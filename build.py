@@ -21,12 +21,14 @@ PAGES = [
     ("prints", "Печать фотографий", "Сравните размеры отпечатков и примерьте свой снимок для печати."),
     ("copies", "Печать и сканирование", "Печать документов А4 из файла, сканирование, ламинирование и брошюровка в фотосалоне Smile."),
     ("gifts", "Печать на сувенирах", "Кружки и футболки с вашим рисунком или фотографией на проспекте Славы."),
+    ("cards", "Печать визиток 90 × 50 мм", "Выберите тираж от 100 до 1 000 визиток, ламинацию и макет. Рассчитайте стоимость печати в фотосалоне Smile в Купчино."),
+    ("retouch", "Ретушь и восстановление фотографий", "Ретушь, восстановление старых фотографий, колоризация и сканирование 600 dpi в фотосалоне Smile на проспекте Славы."),
     ("privacy", "Политика конфиденциальности", "Как фотосалон Smile обрабатывает и защищает персональные данные."),
     ("consent", "Согласие на обработку персональных данных", "Условия обработки данных при оформлении заказа в фотосалоне Smile."),
 ]
 env = Environment(loader=FileSystemLoader(ROOT / "templates"), autoescape=select_autoescape(["html"]), undefined=StrictUndefined)
 catalog = json.loads((ROOT / "content/catalog.json").read_text(encoding="utf-8"))
-for entries in ([catalog["document"]], [catalog["prints"]], catalog["copies"], catalog["gifts"]):
+for entries in ([catalog["document"], catalog["prints"], catalog["cards"], catalog["retouch"]], catalog["copies"], catalog["gifts"]):
     for entry in entries:
         tariff = catalog["tariffs"].get(entry["id"])
         if tariff:
@@ -41,13 +43,15 @@ for entries in ([catalog["document"]], [catalog["prints"]], catalog["copies"], c
             high = max([max(prices) + sum(tariff.get("extras", {}).values()), *fixed])
             bounds = [low] if low == high else [low, high]
             entry["price"] = "–".join(f"{value:,}".replace(",", " ") for value in bounds) + " ₽"
+            if entry["id"] in ("cards", "retouch"):
+                entry["price"] = "от " + f"{min(prices):,}".replace(",", " ") + " ₽"
         if not all(isinstance(entry.get(key), str) and entry[key].strip() for key in ("id", "title", "detail", "price")):
             raise ValueError("Заполните код, название, описание и цену каждой услуги")
     if len({entry["id"] for entry in entries}) != len(entries):
         raise ValueError("Коды услуг в разделе должны быть уникальны")
 DEST.mkdir(parents=True, exist_ok=True)
 copytree(ROOT / "assets", DEST / "assets", dirs_exist_ok=True)
-public_files = ("styles.css", "site.css", "cart.css", "app.js", "pricing.js", "order.js", "cart-store.js", "basket-ui.js", "smile-card.pdf")
+public_files = ("styles.css", "site.css", "cart.css", "app.js", "pricing.js", "order.js", "studio.js", "cart-store.js", "basket-ui.js", "smile-card.pdf")
 for name in public_files:
     copy2(ROOT / name, DEST / name)
 
@@ -84,7 +88,7 @@ def page_html(slug, title, description, wordpress=False):
         html = html.replace('="' + name + '"', '="' + asset_url + name + '"')
     home = "<?= esc_url(trailingslashit(home_url())) ?>"
     html = html.replace('href="./', 'href="' + home)
-    html = re.sub(r'href="(documents|prints|copies|gifts|privacy|consent)\.html"', lambda m: 'href="' + home + '?smile_page=' + m[1] + '"', html)
+    html = re.sub(r'href="(documents|prints|copies|gifts|cards|retouch|privacy|consent)\.html"', lambda m: 'href="' + home + '?smile_page=' + m[1] + '"', html)
     return "<?php defined('ABSPATH') || exit; ?>\n" + version_assets(html)
 
 

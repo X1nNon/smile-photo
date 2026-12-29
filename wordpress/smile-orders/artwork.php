@@ -49,7 +49,7 @@ function smile_receive_artwork(WP_REST_Request $request) {
     $ticket=$request->get_param('ticket');
     $line=filter_var($request->get_param('line'),FILTER_VALIDATE_INT,['options'=>['min_range'=>0,'max_range'=>59]]);
     $kind=$request->get_param('kind');
-    if (!is_string($ticket) || !wp_is_uuid($ticket,4) || $line===false || !in_array($kind,['prints','gifts','copies','documents'],true))
+    if (!is_string($ticket) || !wp_is_uuid($ticket,4) || $line===false || !in_array($kind,['prints','gifts','copies','documents','cards','retouch'],true))
         return smile_order_error('Проверьте состав заказа.');
     $uploads=$request->get_file_params();
     if (count($uploads)!==1 || empty($uploads['artwork'])) return smile_order_error('Файл не получен.');

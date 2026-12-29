@@ -33,6 +33,8 @@ body:has(.checkout[open]) { overflow:hidden; }
 .service-card .line-art img { border-width:2px; }
 .service-card .art-placeholder span { display:none; }
 .service-card .card-info { padding:0;gap:3px; }
+.service-card.single-service .card-info { grid-column:2 / -2; }
+#file-field:not([hidden]) { display:contents; }
 .service-category { color:var(--muted);font-size:.76rem; }
 .service-card .photo-name { white-space:normal;font-size:1.03rem; }
 .service-format { font-size:.85rem;overflow-wrap:anywhere; }
