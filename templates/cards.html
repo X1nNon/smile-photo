@@ -29,9 +29,16 @@
       <select id="layout" name="layout"><option>Готовый макет</option></select>
       <label class="field-label" for="finish">Ламинация</label>
       <select id="finish" name="finish"><option>Без ламинации</option></select>
-      <dl class="card-breakdown" id="breakdown"></dl>
+      <dl class="card-breakdown" id="breakdown">
+        <div><dt>Печать</dt><dd id="print-price"></dd></div>
+        <div><dt>Макет</dt><dd id="layout-price"></dd></div>
+        <div><dt>Ламинация</dt><dd id="finish-price"></dd></div>
+      </dl>
       <div class="quote-row" aria-live="polite"><span>За весь тираж</span><strong id="item-price"></strong></div>
-      <p class="price-note" id="quote-note"></p>
+      <p class="price-note studio-note" id="quote-note">
+        <span data-note="ready">Прикрепите готовый макет до 8 МБ.</span>
+        <span data-note="design" aria-hidden="true">Макет согласуем с вами до печати.</span>
+      </p>
       {% include "ask.html" %}
     </form>
   </div>

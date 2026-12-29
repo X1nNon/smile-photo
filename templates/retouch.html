@@ -1,36 +1,48 @@
 {% extends "base.html" %}
 {% block content %}
 {% set services = {
-  'Лёгкая ретушь':'Яркость, цвет и кадрирование',
-  'Сложная ретушь':'Убрать лишние детали или заменить фон',
-  'Восстановление старых фото':'Убрать потёртости, сгибы и следы заплаток',
-  'Сложная реставрация':'Восстановить утраченные части, собрать фрагменты',
-  'Колоризация':'Добавить цвет чёрно-белому снимку',
-  'Сканирование 600 dpi':'Скан бумажного фото на электронную почту'
+  'Лёгкая ретушь':('light', 'Свет и цвет', 'Яркость, цвет и кадрирование', 'Портрет в саду до и после коррекции освещения и цвета'),
+  'Сложная ретушь':('studio', 'Замена фона', 'Убрать лишние детали или заменить фон', 'Уличный фон на деловом портрете заменён на студийный'),
+  'Восстановление старых фото':('wear', 'Удаление сгибов', 'Убрать потёртости, сгибы и следы заплаток', 'На семейном снимке убраны царапины и следы сгибов'),
+  'Сложная реставрация':('restore', 'Сборка из фрагментов', 'Восстановить утраченные части, собрать фрагменты', 'Восстановлены недостающие части свадебного портрета'),
+  'Колоризация':('color', 'Колоризация', 'Добавить цвет чёрно-белому снимку', 'Чёрно-белая и цветная версии портрета пары'),
+  'Сканирование 600 dpi':('scan', 'Сканирование', 'Скан бумажного фото на электронную почту', 'Бумажная фотография у озера и её цифровая копия')
 } %}
 <div class="page detail-page studio-page">{% include "crumb.html" %}
   <div class="intro"><h1>Ретушь <em>фото</em></h1><p>{{field('retouch','detail')}}</p></div>
   <div class="product-editor">
     <div class="example-panel studio-example">
-      <figure class="copy-preview">
+      <figure class="retouch-preview">
         <div class="comparison">
-          <img src="assets/retouch-service.webp" width="1296" height="864" alt="Сравнение чёрно-белой и цветной версии портрета пары">
-          <img class="mono-sample" src="assets/retouch-service.webp" width="1296" height="864" alt="">
+          {% for key, caption, detail, alt in services.values() %}
+          {% set after = 'assets/retouch-service.webp' if key == 'color' else 'assets/sample-' + key + '.webp' %}
+          {% set before = 'assets/sample-' + key + '-before.webp' if key in ['wear','restore'] else after %}
+          <div class="sample-pair" data-example="{{key}}" data-caption="{{caption}}" {% if not loop.first %}hidden{% endif %}>
+            <div class="sample-after">
+              <img src="{{after}}" alt="{{alt}}" {% if not loop.first %}fetchpriority="low"{% endif %}>
+              <span aria-hidden="true">{{'Скан' if key=='scan' else 'После'}}</span>
+            </div>
+            <div class="sample-before">
+              <img src="{{before}}" alt="" {% if not loop.first %}fetchpriority="low"{% endif %}>
+              <span aria-hidden="true">{{'Оригинал' if key=='scan' else 'До'}}</span>
+            </div>
+          </div>
+          {% endfor %}
           <span aria-hidden="true" class="divider"></span>
-          <input type="range" min="0" max="100" value="50" aria-label="Доля чёрно-белого снимка">
+          <input type="range" min="0" max="100" value="50" aria-labelledby="sample-caption" aria-describedby="compare-help">
         </div>
-        <figcaption class="example-caption"><strong>Пример колоризации</strong><span>До и после</span></figcaption>
+        <figcaption class="example-caption"><strong id="sample-caption" aria-live="polite">Свет и цвет</strong><span>Пример</span></figcaption>
       </figure>
       <div class="gift-notes">
-        <p>Двигайте разделитель на фото, чтобы сравнить оба варианта.</p>
+        <p id="compare-help">Выберите услугу и двигайте разделитель, чтобы сравнить исходный снимок и результат.</p>
         <p>Для фото на документы корректируем только свет и блики. Черты лица сохраняем.</p>
       </div>
     </div>
     <form class="product-form studio-form" id="order" data-kind="retouch" data-service="{{field('retouch','title')}}">
       <fieldset class="treatments"><legend class="field-label">Что сделать со снимком?</legend>
         {% for service in catalog.tariffs.retouch.variants %}
-        <label><input type="radio" name="treatment" value="{{service}}" {% if loop.first %}checked{% endif %}>
-          <span>{{service}}<small>{{services[service]}}</small></span><strong></strong>
+        <label><input type="radio" name="treatment" value="{{service}}" data-sample="{{services[service][0]}}" {% if loop.first %}checked{% endif %}>
+          <span>{{service}}<small>{{services[service][2]}}</small></span><strong></strong>
         </label>
         {% endfor %}
       </fieldset>
@@ -41,7 +53,12 @@
         </div>
       </fieldset>
       <div class="quote-row" aria-live="polite"><span>За один снимок</span><strong id="item-price"></strong></div>
-      <p class="price-note" id="quote-note"></p>
+      <p class="price-note studio-note" id="quote-note">
+        <span data-note="upload">Прикрепите снимок в JPG, PNG или WebP до 8 МБ.</span>
+        <span data-note="bring" aria-hidden="true">Принесите снимок в салон на проспекте Славы, 30 к1.</span>
+        <span data-note="estimate" aria-hidden="true">Цена предварительная. Точную стоимость согласуем после просмотра фото.</span>
+        <span data-note="scan" aria-hidden="true">Для сканирования принесите бумажный снимок в салон. Файл отправим на почту.</span>
+      </p>
       {% include "ask.html" %}
     </form>
   </div>

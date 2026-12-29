@@ -222,7 +222,7 @@ for (const button of document.querySelectorAll('.back-basket')) button.onclick=a
 };
 for (const link of dialog.querySelectorAll('.browse-services')) link.addEventListener('click', () => dialog.close());
 
-function openCheckout({kind,service,serviceId,rows,quantity=1}) {
+function openCheckout({kind,service,serviceId,rows,quantity=1,sample}) {
   if(busy)return;
   selection={kind,service,serviceId,rows,quantity:Number(quantity)};
   itemForm.reset();
@@ -230,6 +230,7 @@ function openCheckout({kind,service,serviceId,rows,quantity=1}) {
   itemFile(null);
   const fields=Object.fromEntries(rows);
   const inPerson=kind==='retouch' && fields['Оригинал']==='Принесу в салон';
+  if (inPerson) selection.sample=sample;
   const design=kind==='cards' && !requiresArtwork(selection);
   document.querySelector('#file-field').hidden=inPerson;
   document.querySelector('#item-note').placeholder=kind==='cards'

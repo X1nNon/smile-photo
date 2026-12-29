@@ -8,6 +8,9 @@
   const total = form.querySelector('#item-price');
   const button = form.querySelector('button[type="submit"]');
   const cards = kind === 'cards';
+  const slider = document.querySelector('.comparison input');
+  const examples = document.querySelectorAll('.sample-pair');
+  let activeExample, previousSource;
 
   if (cards) {
     for (const [label, fee] of Object.entries(tariff.fixed)) {
@@ -23,47 +26,64 @@
       radio.parentNode.querySelector('strong').textContent =
         (tariff.estimates.includes(radio.value) ? 'от ' : '') + rubles(rate);
     }
-    const slider = document.querySelector('.comparison input');
-    const compare = () => {
-      slider.parentNode.style.setProperty('--split', slider.value + '%');
-      slider.setAttribute('aria-valuetext', slider.value + '% чёрно-белого снимка');
-    };
-    slider.oninput = compare;
-    window.addEventListener('pageshow', compare);
+    slider.addEventListener('input', compare);
+  }
+
+  function compare() {
+    slider.parentNode.style.setProperty('--split', slider.value + '%');
+    slider.setAttribute('aria-valuetext', slider.value + '% исходного снимка');
+  }
+
+  function showExample(key) {
+    if (key !== activeExample) {
+      for (const pair of examples) {
+        pair.hidden = pair.dataset.example !== key;
+        if (!pair.hidden) document.querySelector('#sample-caption').textContent = pair.dataset.caption;
+      }
+      slider.value = 50;
+      activeExample = key;
+    }
     compare();
+  }
+
+  function showNote(key) {
+    for (const hint of note.children) hint.setAttribute('aria-hidden',hint.dataset.note !== key);
   }
 
   function cardRows() {
     const rows = [['Тираж',fields.run.value + ' шт.'], ['Печать',fields.sides.value],
       ['Макет',fields.layout.value], ['Ламинация',fields.finish.value]];
     const {print,design,coating,run} = cardQuote(Object.fromEntries(rows),tariff);
-    const lines = design || coating ? [['Печать · ' + run + ' шт.',print]] : [];
-    if (design) lines.push(['Макет',design]);
-    if (coating) lines.push(['Ламинация · ' + run + ' × ' + rubles(coating),run * coating]);
-    form.querySelector('#breakdown').replaceChildren(...lines.flatMap(([label, amount]) =>
-      [make('dt',label),make('dd',rubles(amount))]));
-    note.textContent = design ? 'Стоимость макета учтена один раз. Перед печатью пришлём его на согласование.'
-      : 'На следующем шаге прикрепите готовый макет до 8 МБ.';
+    form.querySelector('#print-price').textContent = rubles(print);
+    form.querySelector('#layout-price').textContent = rubles(design);
+    form.querySelector('#finish-price').textContent = rubles(run * coating);
+    showNote(design ? 'design' : 'ready');
     button.textContent = design ? 'Заказать с макетом' : 'Прикрепить макет';
     return rows;
   }
 
   function photoRows() {
     const work = fields.treatment.value;
-    const scan = work === 'Сканирование 600 dpi';
-    form.querySelector('#original').hidden = scan;
-    const source = scan ? 'Принесу в салон' : fields.source.value;
-    const next = source === 'Файл' ? 'Загрузите JPG, PNG или WebP до 8 МБ и укажите пожелания.'
-      : 'Принесите оригинал в салон на проспекте Славы, 30 к1.';
-    note.textContent = (tariff.estimates.includes(work)
-      ? 'Цена предварительная. Точную стоимость согласуем после просмотра фото. ' : '') + next;
+    const key = form.querySelector('[name=treatment]:checked').dataset.sample;
+    showExample(key);
+    const scan = key === 'scan';
+    const file = fields.source[0];
+    if (scan && !file.disabled) {
+      previousSource = fields.source.value;
+      fields.source[1].checked = true;
+    } else if (!scan && file.disabled && previousSource) {
+      fields.source.value = previousSource;
+    }
+    file.disabled = scan;
+    const source = fields.source.value;
+    showNote(scan ? 'scan' : tariff.estimates.includes(work) ? 'estimate' : source === 'Файл' ? 'upload' : 'bring');
     button.textContent = source === 'Файл' ? 'Прикрепить фото' : 'Оставить пожелания';
     return [['Обработка',work], ['Оригинал',source]];
   }
 
   function update() {
     const rows = cards ? cardRows() : photoRows();
-    const item = {kind, service, serviceId:kind, rows, quantity:1};
+    const item = {kind, service, serviceId:kind, rows, quantity:1, sample:activeExample};
     total.textContent = quoteAmount(priceOrder([item])[0]);
     return item;
   }

@@ -97,7 +97,8 @@ function artwork(item, className = 'line-art') {
   const frame = make('div','',className);
   if (!item.file && (item.kind === 'cards' || item.kind === 'retouch')) {
     const img = new Image();
-    img.src = sampleAssets + item.kind + '-catalog.webp';
+    const useSample = item.kind === 'retouch' && ['light','studio','wear','restore','scan'].includes(item.sample);
+    img.src = sampleAssets + (useSample ? 'sample-' + item.sample + '.webp' : item.kind + '-catalog.webp');
     img.alt = '';
     frame.classList.add('service-sample');
     frame.append(img);
